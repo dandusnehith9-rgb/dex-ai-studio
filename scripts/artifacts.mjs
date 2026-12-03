@@ -1,0 +1,41 @@
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import fs from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+const pkg = JSON.parse(await fs.readFile("package.json", "utf8"));
+const files = ["DEX-AI-Studio-Setup.exe", "DEX-AI-Studio-Portable.exe"];
+const sums = [];
+for (const f of files) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path.join("release", f)))
+    hash.update(chunk);
+  sums.push(`${hash.digest("hex")}  ${f}`);
+}
+await fs.writeFile("release/SHA256SUMS.txt", sums.join("\n") + "\n");
+let commit = null;
+try {
+  commit = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
+} catch {
+  /* Source archives can be built without Git. */
+}
+await fs.writeFile(
+  "release/build-info.json",
+  JSON.stringify(
+    {
+      version: pkg.version,
+      commit,
+      node: process.version,
+      electron: pkg.devDependencies.electron,
+      platform: process.platform,
+      arch: process.arch,
+      builtAt: new Date().toISOString(),
+    },
+    null,
+    2,
+  ),
+);
+console.log(sums.join("\n"));

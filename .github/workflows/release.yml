@@ -1,0 +1,27 @@
+name: Versioned release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/windows.yml
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dex-windows, path: release }
+      - run: sha256sum -c SHA256SUMS.txt
+        working-directory: release
+      - name: Publish checked artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "$TAG" = "v$(node -p "require('./package.json').version")"
+          gh release create "$TAG" release/* --verify-tag --title "DEX AI Studio $TAG" --notes-file CHANGELOG.md
