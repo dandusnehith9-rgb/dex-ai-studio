@@ -11,5 +11,6 @@
 
 - Windows installer and portable build: see the final verification section below when available.
 - GitHub CLI is available but unauthenticated; no GitHub MCP repository tools were available. Public repository, hosted Actions execution and public release are unverified and unpublished.
-- Ollama and LM Studio were not running on their default ports; neither was marked live-connected. No Roblox Studio session was exposed. Cloud generation, OpenAI speech and engine-specific bridges need live accounts or runtimes to verify.
+- Live Ollama discovery, native inventory/inspection and generation succeeded on an isolated loopback runtime. LM Studio's CLI identified its running server on a non-default port; DEX discovered models and persisted a real generated response. No user model was removed or replaced.
+- No Roblox Studio session was exposed. Cloud generation, OpenAI speech and engine-specific bridges need live accounts or runtimes to verify.
 - See `ROADMAP.md` for remaining specification gaps. A successful core build does not close those items.

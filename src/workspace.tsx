@@ -148,6 +148,9 @@ export default function Workspace({ state, refresh }: PanelProps) {
           PowerShell
         </button>
         <button onClick={() => task(() => newTerminal("cmd.exe"))}>CMD</button>
+        <button onClick={() => task(() => newTerminal("Git Bash"))}>
+          Git Bash
+        </button>
         {termIds.map((id, i) => (
           <button key={id} onClick={() => S(id)}>
             Terminal {i + 1}

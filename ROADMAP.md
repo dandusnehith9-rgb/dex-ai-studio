@@ -2,9 +2,9 @@
 
 ## Product gaps and verification work
 
-- Exercise all named cloud providers with account-entitled models, Windows 10, LM Studio, Ollama and configured Blender/Roblox/Unity bridges.
+- Exercise all named cloud providers with account-entitled models, Windows 10 and configured Blender/Roblox/Unity bridges.
 - Extend routing beyond configurable intent and privacy rules to measured latency, context budgets, health and pricing. Broaden cost estimates beyond providers that publish usable per-token rates.
-- Add local embeddings, more precise page/sheet citations, OCR, and background document indexing for large corpora.
+- Extend local embedding search to larger corpora, page/sheet citations, OCR and background indexing.
 - Add multi-document structured research workflows and configurable external search.
 - Add hosted MCP OAuth flows, richer server lifecycle logs and per-project connection policies.
 - Preserve terminal and editor sessions across panel navigation; strengthen edit recovery and workspace-change conflict handling.

@@ -108,6 +108,25 @@ export function Models({
           >
             Discover models
           </button>
+          {["Ollama", "LM Studio"].includes(provider) && (
+            <button
+              disabled={busy}
+              onClick={() =>
+                task(async () => {
+                  const result = await call<{ url: string; ids: string[] }>(
+                    "detectLocal",
+                    provider,
+                  );
+                  U(result.url);
+                  F(result.ids);
+                  if (result.ids.length) M(result.ids[0]);
+                  S(`Verified local server • ${result.url}. Save to use it.`);
+                })
+              }
+            >
+              Detect local server
+            </button>
+          )}
           <button
             disabled={busy || !model}
             onClick={() =>
@@ -197,6 +216,8 @@ export function Library({
     title: "",
     body: kind === "Skills" ? "---\nname: \ndescription: \n---\n" : "",
   });
+  const [embedModel, setEmbedModel] = useState(""),
+    [embedProvider, setEmbedProvider] = useState("LM Studio");
   const [item, I] = useState<Note>(blank),
     [query, Q] = useState(""),
     { error, task } = useTask();
@@ -254,6 +275,40 @@ export function Library({
           )}
           {kind === "Knowledge Base" && (
             <>
+              <details>
+                <summary>Local embedding search</summary>
+                <div className="stack">
+                  <select
+                    value={embedProvider}
+                    onChange={(e) => setEmbedProvider(e.target.value)}
+                  >
+                    {["LM Studio", "Ollama", "llama.cpp", "vLLM"].map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </select>
+                  <input
+                    value={embedModel}
+                    onChange={(e) => setEmbedModel(e.target.value)}
+                    placeholder="Installed embedding model ID"
+                  />
+                  <button
+                    disabled={!embedModel || !query}
+                    onClick={() =>
+                      task(async () =>
+                        setPassages(
+                          await call("semanticSearch", {
+                            model: embedModel,
+                            provider: embedProvider,
+                            query,
+                          }),
+                        ),
+                      )
+                    }
+                  >
+                    Retrieve semantically
+                  </button>
+                </div>
+              </details>
               <button
                 onClick={() =>
                   task(async () => setPassages(await call("retrieve", query)))

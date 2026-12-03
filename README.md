@@ -19,7 +19,7 @@ Alternatively, choose **Guided setup** on Home to select a runtime, configure a 
 
 ### Local AI
 
-Start your inference server separately. Defaults are Ollama `http://127.0.0.1:11434/v1`, LM Studio `http://127.0.0.1:1234/v1`, llama.cpp `http://127.0.0.1:8080/v1` and vLLM `http://127.0.0.1:8000/v1`. Change the endpoint to match the actual server. Ollama's model center can inspect, download and remove models after explicit authorization. Model weights are not included. Speed and capacity depend on RAM, GPU and quantization.
+Start your inference server separately. Defaults are Ollama `http://127.0.0.1:11434/v1`, LM Studio `http://127.0.0.1:1234/v1`, llama.cpp `http://127.0.0.1:8080/v1` and vLLM `http://127.0.0.1:8000/v1`. **Detect local server** uses the LM Studio CLI or loopback Ollama host setting when available, then verifies discovery. Ollama's model center can inspect, download and remove models after explicit authorization. Model weights are not included. Speed and capacity depend on RAM, GPU and quantization.
 
 ### Cloud AI
 
@@ -28,7 +28,7 @@ Native adapters cover OpenAI, Anthropic and Gemini. Compatible presets include O
 ## Workspaces
 
 - **Model Arena:** compare two to six models concurrently. Save comparisons with a preferred answer. **Settings → Model routing rules** assigns preferred models by task. Preview the route before sending; private routes require loopback.
-- **Projects:** associate a folder, instructions, model and library entries. Open a project chat to attach the selected context. **Knowledge Base** supports full-text retrieval with source titles.
+- **Projects:** associate a folder, instructions, model and library entries. Open a project chat to attach the selected context. **Knowledge Base** supports full-text retrieval and optional semantic search with an installed embedding model on a loopback endpoint. Vectors are cached locally and retrieved passages include source titles.
 - **Coding Workspace:** browse and search paths, create/edit files, compare edits, rename or recycle files. Terminals use ConPTY through node-pty and xterm. Choose a trusted workspace first.
 - **Agents:** choose a tool-capable model. Agent tools can inspect files, propose exact edits, create new files, run project checks, inspect MCP tools and request tool execution. Review each native approval dialog. A denial or failed check is not success.
 - **MCP Servers:** connect with stdio or Streamable HTTP, inspect schemas, resources and prompts, then call a tool with explicit authorization. See [MCP setup and engine bridges](docs/mcp.md).

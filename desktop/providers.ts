@@ -13,7 +13,19 @@ export function model(p: Profile, key: string) {
   if (p.provider === "Gemini")
     return createGoogleGenerativeAI(options)(p.model);
   if (p.provider === "OpenAI") return createOpenAI(options).chat(p.model);
-  return createOpenAICompatible({ ...options, name: p.provider })(p.model);
+  return createOpenAICompatible({
+    ...options,
+    name: p.provider,
+    includeUsage: [
+      "OpenRouter",
+      "Ollama",
+      "LM Studio",
+      "llama.cpp",
+      "vLLM",
+      "Groq",
+      "DeepSeek",
+    ].includes(p.provider),
+  })(p.model);
 }
 type ModelRecord = {
   id?: string;

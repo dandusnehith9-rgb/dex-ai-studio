@@ -29,6 +29,7 @@ import { resolveFile, endpoint } from "./guard";
 import { model, discover, inspectModel } from "./providers";
 import { documentText, extensions } from "./documents";
 import { speech, speechModels } from "./speech";
+import { semanticSearch } from "./embeddings";
 import type { IPty } from "node-pty";
 
 const ui = path.join(__dirname, "../ui/index.html");
@@ -376,6 +377,22 @@ async function handle(action: string, input: unknown) {
         )
         .all(q.map((t) => `"${t}"`).join(" OR "));
     }
+    case "semanticSearch": {
+      const a = z
+        .object({
+          query: short,
+          model: short,
+          provider: z.enum(["Ollama", "LM Studio", "llama.cpp", "vLLM"]),
+        })
+        .parse(input);
+      return semanticSearch(
+        store.db,
+        (await store.notes()).filter((n) => n.kind === "Knowledge Base"),
+        store.profile(a.provider).url,
+        a.model,
+        a.query,
+      );
+    }
     case "rule": {
       const a = selection.extend({ intent: z.enum(intents) }).parse(input);
       route("", a.intent, { [a.intent]: a }, store.profiles());
@@ -450,6 +467,38 @@ async function handle(action: string, input: unknown) {
     case "discover": {
       const p = provider.parse(input);
       return discover(store.profile(p), key(p));
+    }
+    case "detectLocal": {
+      const p = z.enum(["Ollama", "LM Studio"]).parse(input);
+      let url = defaults[p];
+      if (p === "LM Studio") {
+        try {
+          const status = JSON.parse(
+            (
+              await run("lms.exe", ["server", "status", "--json"], {
+                timeout: 4000,
+                windowsHide: true,
+              })
+            ).stdout,
+          );
+          if (
+            status.running &&
+            Number.isInteger(status.port) &&
+            status.port > 0 &&
+            status.port < 65536
+          )
+            url = `http://127.0.0.1:${status.port}/v1`;
+        } catch {
+          /* Check the default port when the CLI isn't installed. */
+        }
+      } else if (process.env.OLLAMA_HOST) {
+        const host = process.env.OLLAMA_HOST,
+          base = new URL(host.includes("://") ? host : `http://${host}`);
+        if (["localhost", "127.0.0.1", "[::1]"].includes(base.hostname))
+          url = `${base.origin}/v1`;
+      }
+      const ids = await discover({ provider: p, url, model: "" }, "");
+      return { url, ids };
     }
     case "speechModels":
       return speechModels(store.profile("OpenAI"), key("OpenAI"));
@@ -859,7 +908,19 @@ async function handle(action: string, input: unknown) {
     }
     case "terminal": {
       if (!root) throw Error("Select a workspace first.");
-      const shell = z.enum(["powershell.exe", "cmd.exe"]).parse(input);
+      const shell = z
+        .enum(["powershell.exe", "cmd.exe", "Git Bash"])
+        .parse(input);
+      const program =
+        shell === "Git Bash"
+          ? path.join(
+              process.env.ProgramFiles || "C:\\Program Files",
+              "Git",
+              "bin",
+              "bash.exe",
+            )
+          : shell;
+      if (shell === "Git Bash") await fs.access(program);
       if (
         !(await approve(
           "Open an interactive terminal?",
@@ -870,7 +931,7 @@ async function handle(action: string, input: unknown) {
       const id = randomUUID(),
         { spawn } = await import("node-pty");
       const p = spawn(
-        shell,
+        program,
         shell === "powershell.exe" ? ["-NoLogo", "-NoProfile"] : [],
         {
           cwd: root,
