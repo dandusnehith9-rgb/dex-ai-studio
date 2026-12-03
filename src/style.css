@@ -315,3 +315,63 @@ th {
   padding-left: 25px;
   list-style: revert;
 }
+.studio-shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.studio-shell > .layout {
+  min-height: 0;
+  height: auto;
+  flex: 1;
+}
+.release-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 24px;
+  background: #252237;
+  border-bottom: 1px solid #4c435f;
+}
+.release-banner span {
+  display: block;
+  color: #c1bbce;
+  font-size: 13px;
+}
+.update-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: radial-gradient(ellipse at center, #232033, #111117 65%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+}
+.update-screen h1 {
+  font-size: 28px;
+  margin: 0;
+}
+.update-screen p {
+  margin: 0;
+}
+.update-screen progress {
+  width: min(260px, 80vw);
+  accent-color: #b097ff;
+}
+.update-mark {
+  animation: dex-rotate 3s linear infinite;
+  margin-bottom: 12px;
+}
+@keyframes dex-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-mark {
+    animation: none;
+  }
+}

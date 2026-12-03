@@ -25,5 +25,6 @@ jobs:
           path: |
             release/DEX-AI-Studio-Setup.exe
             release/DEX-AI-Studio-Portable.exe
+            release/DEX-AI-Studio-Updater.exe
             release/SHA256SUMS.txt
             release/build-info.json

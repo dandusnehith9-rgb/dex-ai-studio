@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Windows now checks for stable GitHub releases at launch, with a rotating DEX mark. An offline check times out and opens the workspace.
+- A newer version unlocks the **Install update** banner. Downloads show progress, support cancellation, and are verified against GitHub's SHA256 digest before installation.
+- The separate Windows updater installs the new version and restarts DEX. Portable updates replace the original portable executable in place. **Settings → Check for updates** runs a check on demand.
+- Install or download this version once to enable updates; 1.0.x does not contain an updater.
+
 ## 1.0.1
 
 Fixed Windows portable startup when the temporary directory uses an 8.3 short-path alias. DEX now recognizes the same installed page under either spelling while continuing to restrict IPC to its own main frame.

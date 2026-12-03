@@ -12,6 +12,8 @@ A Windows desktop client for working with local and cloud models in the same pro
 2. Open **Guided setup**. Connect Ollama, LM Studio or another local server, or enter a cloud provider’s API key. No account is needed to launch the app.
 3. Choose a model and open **New Chat**. Conversations are stored in SQLite on your machine. The provider shown in the composer receives the prompt and any context you attach.
 
+**Updates:** Starting with 1.1.0, DEX checks the official GitHub release at startup and every 30 minutes while open. Choose **Install update** when the banner appears. DEX downloads the matching edition, checks its SHA256 digest, installs it and restarts. Your profile stays in place. You can also check from **Settings** or run `DEX-AI-Studio-Updater.exe` beside the installed app. Users of 1.0.x must download the new installer or portable executable once.
+
 ## Inside the workspace
 
 | | |

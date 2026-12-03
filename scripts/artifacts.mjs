@@ -4,7 +4,15 @@ import fs from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 const pkg = JSON.parse(await fs.readFile("package.json", "utf8"));
-const files = ["DEX-AI-Studio-Setup.exe", "DEX-AI-Studio-Portable.exe"];
+await fs.copyFile(
+  "dist/updater/DEX-AI-Studio-Updater.exe",
+  "release/DEX-AI-Studio-Updater.exe",
+);
+const files = [
+  "DEX-AI-Studio-Setup.exe",
+  "DEX-AI-Studio-Portable.exe",
+  "DEX-AI-Studio-Updater.exe",
+];
 const sums = [];
 for (const f of files) {
   const hash = createHash("sha256");

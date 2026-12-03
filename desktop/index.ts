@@ -9,10 +9,11 @@ import {
 } from "electron";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { Updates, type Edition } from "./updates";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { streamText, tool, stepCountIs } from "ai";
@@ -39,14 +40,24 @@ function canonicalPage(file: string) {
   if (!app.isPackaged) return realpathSync.native(file);
   const suffix = path.join("dist", "ui", "index.html");
   const archive = path.resolve(file, "../../..");
-  if (path.relative(archive, file) !== suffix || path.basename(archive) !== "app.asar") return undefined;
+  if (
+    path.relative(archive, file) !== suffix ||
+    path.basename(archive) !== "app.asar"
+  )
+    return undefined;
   return path.join(realpathSync.native(archive), suffix);
 }
 function isStudioPage(url: string) {
   if (url === uiURL) return true;
   try {
     const candidate = new URL(url);
-    if (candidate.protocol !== "file:" || candidate.host || candidate.search || candidate.hash) return false;
+    if (
+      candidate.protocol !== "file:" ||
+      candidate.host ||
+      candidate.search ||
+      candidate.hash
+    )
+      return false;
     // The NSIS launcher can supply an 8.3 alias for the same installation.
     const resolved = canonicalPage(fileURLToPath(candidate));
     return resolved !== undefined && resolved === canonicalPage(ui);
@@ -62,6 +73,8 @@ if (process.env.DEX_DATA_DIR)
   app.setPath("userData", path.resolve(process.env.DEX_DATA_DIR));
 const run = promisify(execFile);
 let win: BrowserWindow;
+let updates: Updates;
+let updateTimer: NodeJS.Timeout | undefined;
 let store: ReturnType<typeof openStore>;
 const jobs = new Map<string, AbortController>(),
   activeChats = new Set<string>();
@@ -332,6 +345,14 @@ async function generate(input: unknown) {
 async function handle(action: string, input: unknown) {
   const root = store.setting("workspace");
   switch (action) {
+    case "updateState":
+      return updates.state;
+    case "checkUpdates":
+      return updates.check();
+    case "installUpdate":
+      return updates.apply();
+    case "cancelUpdate":
+      return updates.cancel();
     case "state":
       return {
         profiles: store.profiles(),
@@ -878,7 +899,10 @@ async function handle(action: string, input: unknown) {
         ))
       )
         return;
-      const client = new Client({ name: "dex-ai-studio", version: app.getVersion() });
+      const client = new Client({
+        name: "dex-ai-studio",
+        version: app.getVersion(),
+      });
       try {
         await client.connect(transport(url, root), { timeout: 30000 });
         const capabilities = client.getServerCapabilities();
@@ -1088,54 +1112,140 @@ async function handle(action: string, input: unknown) {
       throw Error("Unknown operation.");
   }
 }
-app.whenReady().then(async () => {
-  store = openStore(path.join(app.getPath("userData"), "studio.sqlite"));
-  session.defaultSession.setPermissionRequestHandler(
-    (contents, permission, cb, details) => {
+function startUpdates() {
+  const folder = path.dirname(process.execPath);
+  const helper = path.join(folder, "DEX-AI-Studio-Updater.exe");
+  const portable = process.env.PORTABLE_EXECUTABLE_FILE;
+  const edition: Edition | null =
+    !app.isPackaged || process.platform !== "win32"
+      ? null
+      : portable
+        ? "Portable"
+        : existsSync(path.join(folder, "Uninstall DEX AI Studio.exe"))
+          ? "Setup"
+          : null;
+  const cache = path.join(app.getPath("temp"), "dex-ai-studio-updates");
+  updates = new Updates({
+    installed: app.getVersion(),
+    edition,
+    temp: cache,
+    changed: (state) => emit("app:update", JSON.stringify(state)),
+    readRelease: async () =>
+      JSON.parse(
+        (
+          await run(helper, ["--check"], {
+            timeout: 6000,
+            windowsHide: true,
+            maxBuffer: 2 * 1024 * 1024,
+          })
+        ).stdout,
+      ),
+    canRestart: () => {
+      if (jobs.size || terminals.size)
+        throw Error(
+          "Stop running model requests and close terminals before updating.",
+        );
+    },
+    install: async (dir, file, digest) => {
+      const copy = path.join(dir, path.basename(helper));
+      await fs.copyFile(helper, copy);
+      const child = spawn(
+        copy,
+        [
+          "--apply",
+          edition!,
+          String(process.pid),
+          file,
+          portable || process.execPath,
+          digest,
+        ],
+        { cwd: dir, detached: true, stdio: "ignore", windowsHide: true },
+      );
+      await new Promise<void>((resolve, reject) => {
+        child.once("error", reject);
+        child.once("spawn", resolve);
+      });
+      child.unref();
+      app.quit();
+    },
+  });
+  if (!edition) return;
+  void (async () => {
+    await fs.mkdir(cache, { recursive: true });
+    for (const entry of await fs.readdir(cache, { withFileTypes: true })) {
       if (
-        permission === "media" &&
-        contents === win?.webContents &&
-        isStudioPage(contents.getURL()) &&
-        "mediaTypes" in details &&
-        details.mediaTypes?.length === 1 &&
-        details.mediaTypes[0] === "audio"
-      ) {
-        void approve(
-          "Record microphone audio?",
-          "The clip remains in the composer until you request transcription.",
-        ).then(cb, () => cb(false));
-      } else cb(false);
-    },
-  );
-  win = new BrowserWindow({
-    width: 1350,
-    height: 880,
-    minWidth: 800,
-    minHeight: 600,
-    backgroundColor: "#111118",
-    autoHideMenuBar: true,
-    webPreferences: {
-      preload: path.join(__dirname, "preload.cjs"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
+        !entry.isDirectory() ||
+        !/^dex-update-[a-zA-Z0-9]{6}$/.test(entry.name)
+      )
+        continue;
+      const dir = path.join(cache, entry.name);
+      if ((await fs.lstat(dir)).mtimeMs < Date.now() - 86400000)
+        await fs.rm(dir, { recursive: true, force: true });
+    }
+  })().catch(() => {});
+  void updates.check();
+  updateTimer = setInterval(() => void updates.check(), 30 * 60_000);
+  updateTimer.unref();
+}
+if (!app.requestSingleInstanceLock()) app.quit();
+else
+  app.whenReady().then(async () => {
+    session.defaultSession.setPermissionRequestHandler(
+      (contents, permission, cb, details) => {
+        if (
+          permission === "media" &&
+          contents === win?.webContents &&
+          isStudioPage(contents.getURL()) &&
+          "mediaTypes" in details &&
+          details.mediaTypes?.length === 1 &&
+          details.mediaTypes[0] === "audio"
+        ) {
+          void approve(
+            "Record microphone audio?",
+            "The clip remains in the composer until you request transcription.",
+          ).then(cb, () => cb(false));
+        } else cb(false);
+      },
+    );
+    win = new BrowserWindow({
+      width: 1350,
+      height: 880,
+      minWidth: 800,
+      minHeight: 600,
+      backgroundColor: "#111118",
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: path.join(__dirname, "preload.cjs"),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    win.webContents.on("will-navigate", (e) => e.preventDefault());
+    startUpdates();
+    store = openStore(path.join(app.getPath("userData"), "studio.sqlite"));
+    ipcMain.handle("dex:call", (e, action, input) => {
+      if (
+        e.sender !== win.webContents ||
+        e.senderFrame !== win.webContents.mainFrame ||
+        !isStudioPage(e.senderFrame.url)
+      )
+        throw Error("Invalid sender.");
+      return handle(action, input);
+    });
+    await win.loadFile(ui);
   });
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  win.webContents.on("will-navigate", (e) => e.preventDefault());
-  ipcMain.handle("dex:call", (e, action, input) => {
-    if (
-      e.sender !== win.webContents ||
-      e.senderFrame !== win.webContents.mainFrame ||
-      !isStudioPage(e.senderFrame.url)
-    )
-      throw Error("Invalid sender.");
-    return handle(action, input);
-  });
-  await win.loadFile(ui);
+app.on("second-instance", (_e, argv) => {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+  if (argv.includes("--check-for-update")) void updates.check();
 });
 app.on("window-all-closed", () => app.quit());
 app.on("before-quit", () => {
+  if (updateTimer) clearInterval(updateTimer);
+  updates?.close();
   for (const p of terminals.values()) p.kill();
   for (const c of jobs.values()) c.abort();
 });

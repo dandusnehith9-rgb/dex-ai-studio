@@ -6,6 +6,14 @@ A Windows desktop workspace for local and cloud AI. Chat with a selected model, 
 
 Run `DEX-AI-Studio-Setup.exe` for the installer, or run `DEX-AI-Studio-Portable.exe` without installation. These unsigned Windows x64 artifacts are generated in `release/`. Compare `Get-FileHash .\release\DEX-AI-Studio-Setup.exe -Algorithm SHA256` with `release/SHA256SUMS.txt`. Windows may show SmartScreen for unsigned executables. The portable launcher still uses a persistent app-data profile by default.
 
+## Windows updates
+
+The installer includes `DEX AI Studio.exe` and `DEX-AI-Studio-Updater.exe`. Launch DEX as usual: the rotating mark appears while the companion checks the latest stable release of this repository. Offline or rate-limited checks do not prevent startup. DEX checks again every 30 minutes while running, or when you select **Settings → Check for updates**.
+
+If a newer build is available, save your work, finish model requests, close active terminals and click **Install update**. You can cancel during download. DEX verifies the byte count and SHA256 digest, closes, installs and reopens using your existing profile. A portable update replaces the executable at its original location; keep it in a writable folder. The helper checks the digest again before replacing or launching anything. Version 1.0.x needs one manual upgrade to get the updater.
+
+You can also run the companion executable directly from the installation directory. The separately downloadable companion can locate an installed DEX or a sibling `DEX-AI-Studio-Portable.exe`; it is not a substitute for the main application.
+
 ## First conversation
 
 1. Open **AI Models**, choose a provider, review the endpoint and enter its key if required. Keys are encrypted for your Windows user. Local runtimes don't normally require one.

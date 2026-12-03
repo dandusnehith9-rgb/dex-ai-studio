@@ -29,6 +29,7 @@ import { Routing } from "./panels";
 import { Button } from "./components/ui/button";
 import { Projects } from "./projects";
 import { Voice } from "./voice";
+import { UpdateGate, UpdateSettings } from "./updates";
 import { Onboarding } from "./onboarding";
 import katex from "rehype-katex";
 import "katex/dist/katex.min.css";
@@ -650,6 +651,7 @@ function App() {
               {page === "Settings" && (
                 <>
                   <Title tag="PREFERENCES" title="Settings" />
+                  <UpdateSettings />
                   <Routing {...panel!} />
                   <section className="card stack">
                     <h2>Workspace & storage</h2>
@@ -681,4 +683,8 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <UpdateGate>
+    <App />
+  </UpdateGate>,
+);

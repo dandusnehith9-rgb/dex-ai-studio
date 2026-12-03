@@ -24,4 +24,11 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           test "$TAG" = "v$(node -p "require('./package.json').version")"
-          gh release create "$TAG" release/* --verify-tag --title "DEX AI Studio $TAG" --notes-file CHANGELOG.md
+          for asset in DEX-AI-Studio-Setup.exe DEX-AI-Studio-Portable.exe DEX-AI-Studio-Updater.exe SHA256SUMS.txt build-info.json; do
+            test -s "release/$asset"
+          done
+          awk -v heading="## ${TAG#v}" '$0 == heading {show=1; next} show && /^## / {exit} show' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" release/* --verify-tag --title "DEX AI Studio $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.digest | sub("^sha256:"; ""))  \(.name)"' > "$RUNNER_TEMP/published-digests.txt"
+          (cd release && sha256sum -c "$RUNNER_TEMP/published-digests.txt")

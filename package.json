@@ -1,7 +1,7 @@
 {
   "name": "dex-ai-studio",
   "productName": "DEX AI Studio",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "author": "DEX AI Studio contributors",
   "description": "A local-first desktop workspace for cloud and local AI.",
@@ -17,7 +17,7 @@
     "build": "tsc --noEmit && vite build && node scripts/backend.mjs && node scripts/notices.mjs",
     "start": "npm run build && electron .",
     "test": "vitest run",
-    "package": "npm run build && electron-builder --win --publish never && node scripts/artifacts.mjs",
+    "package": "npm run build && node scripts/build-updater.mjs && electron-builder --win --publish never && node scripts/artifacts.mjs",
     "smoke": "node scripts/smoke.mjs",
     "lint": "eslint ."
   },
@@ -28,9 +28,16 @@
     },
     "files": [
       "dist/**",
+      "!dist/updater/**",
       "package.json"
     ],
     "npmRebuild": false,
+    "extraFiles": [
+      {
+        "from": "dist/updater/DEX-AI-Studio-Updater.exe",
+        "to": "DEX-AI-Studio-Updater.exe"
+      }
+    ],
     "extraResources": [
       {
         "from": "LICENSE",
