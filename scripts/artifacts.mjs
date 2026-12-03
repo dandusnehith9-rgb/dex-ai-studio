@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -47,3 +47,12 @@ await fs.writeFile(
   ),
 );
 console.log(sums.join("\n"));
+const portable = "DEX-AI-Studio-Portable.exe";
+await fs.mkdir("MAIN-Build", { recursive: true });
+const staging = path.join("MAIN-Build", `${randomUUID()}.tmp`);
+try {
+  await fs.copyFile(path.join("release", portable), staging);
+  await fs.rename(staging, path.join("MAIN-Build", portable));
+} finally {
+  await fs.rm(staging, { force: true });
+}

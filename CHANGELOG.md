@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+Windows now checks the dedicated `dex-ai-studio-updates` repository for stable releases. Both the installer and portable edition use the new channel. The source repository still publishes matching releases so 1.1.0 clients can migrate through their existing update banner. Local packaging also places a standalone portable executable in `MAIN-Build/`.
+
 ## 1.1.0
 
 - Windows now checks for stable GitHub releases at launch, with a rotating DEX mark. An offline check times out and opens the workspace.

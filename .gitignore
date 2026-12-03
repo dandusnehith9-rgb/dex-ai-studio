@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+MAIN-Build/
 coverage/
 test-results/
 *.log

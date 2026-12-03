@@ -8,7 +8,7 @@ Run `DEX-AI-Studio-Setup.exe` for the installer, or run `DEX-AI-Studio-Portable.
 
 ## Windows updates
 
-The installer includes `DEX AI Studio.exe` and `DEX-AI-Studio-Updater.exe`. Launch DEX as usual: the rotating mark appears while the companion checks the latest stable release of this repository. Offline or rate-limited checks do not prevent startup. DEX checks again every 30 minutes while running, or when you select **Settings → Check for updates**.
+The installer includes `DEX AI Studio.exe` and `DEX-AI-Studio-Updater.exe`. Launch DEX as usual: the rotating mark appears while the companion checks the latest stable release of the [Windows updates repository](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates). Offline or rate-limited checks do not prevent startup. DEX checks again every 30 minutes while running, or when you select **Settings → Check for updates**.
 
 If a newer build is available, save your work, finish model requests, close active terminals and click **Install update**. You can cancel during download. DEX verifies the byte count and SHA256 digest, closes, installs and reopens using your existing profile. A portable update replaces the executable at its original location; keep it in a writable folder. The helper checks the digest again before replacing or launching anything. Version 1.0.x needs one manual upgrade to get the updater.
 
@@ -61,7 +61,7 @@ node scripts/portable-test.mjs
 powershell -ExecutionPolicy Bypass -File scripts/installer-test.ps1
 ```
 
-`npm run package` writes both executables, SHA256 digests and build information to `release/`. The smoke suite uses an isolated profile, a loopback test provider and temporary files. `scripts/live-local.mjs` additionally tests a real installed **llama-server.exe** and GGUF supplied as arguments. See [architecture and database recovery](architecture.md), [build status](../BUILD_STATUS.md), and [roadmap](../ROADMAP.md).
+`npm run package` writes the installer, portable app, updater, SHA256 digests and build information to `release/`. It also places a standalone copy at `MAIN-Build/DEX-AI-Studio-Portable.exe`. For an exact copy of the hosted build, use the portable download from the updates repository. The smoke suite uses an isolated profile, a loopback test provider and temporary files. `scripts/live-local.mjs` additionally tests a real installed **llama-server.exe** and GGUF supplied as arguments. See [architecture and database recovery](architecture.md), [build status](../BUILD_STATUS.md), and [roadmap](../ROADMAP.md).
 
 ## Troubleshooting
 

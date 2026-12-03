@@ -20,7 +20,7 @@ function release() {
       const name = `DEX-AI-Studio-${edition}.exe`;
       return {
         name,
-        browser_download_url: `https://github.com/dandusnehith9-rgb/dex-ai-studio/releases/download/v1.10.2/${name}`,
+        browser_download_url: `https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases/download/v1.10.2/${name}`,
         digest: `sha256:${digest}`,
         size: body.length,
       };
@@ -56,6 +56,10 @@ it("rejects missing digests and unexpected download locations", () => {
   for (const change of [
     { digest: null },
     { browser_download_url: "https://example.com/setup.exe" },
+    {
+      browser_download_url:
+        "https://github.com/dandusnehith9-rgb/dex-ai-studio/releases/download/v1.10.2/DEX-AI-Studio-Setup.exe",
+    },
     { size: 0 },
   ]) {
     const data = release();
@@ -102,14 +106,12 @@ it("checks without installing, survives offline startup, and installs only verif
   expect(updates.state.phase).toBe("installing");
 });
 it("rejects download redirects off GitHub before consuming an artifact", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      new Response(null, {
-        status: 302,
-        headers: { location: "https://example.org/replacement.exe" },
-      }),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    new Response(null, {
+      status: 302,
+      headers: { location: "https://example.org/replacement.exe" },
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   const pkg = selectPackage(release(), "1.0.0", "Setup")!;
   await expect(

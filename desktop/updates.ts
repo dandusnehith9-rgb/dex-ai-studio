@@ -6,8 +6,8 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import type { UpdateState } from "../src/update-state";
+import { repository } from "../updater/channel.json";
 
-const repository = "dandusnehith9-rgb/dex-ai-studio";
 export type Edition = "Setup" | "Portable";
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 type Package = { version: string; url: string; digest: string; size: number };

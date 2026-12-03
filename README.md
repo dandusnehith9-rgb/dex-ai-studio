@@ -2,7 +2,7 @@
 
 A Windows desktop client for working with local and cloud models in the same project. Compare answers side by side, give a model selected files as context, or approve a coding agent’s changes before they reach disk.
 
-**[Download for Windows x64](https://github.com/dandusnehith9-rgb/dex-ai-studio/releases/latest/download/DEX-AI-Studio-Setup.exe)** · [Portable executable](https://github.com/dandusnehith9-rgb/dex-ai-studio/releases/latest/download/DEX-AI-Studio-Portable.exe) · [Release notes and checksums](https://github.com/dandusnehith9-rgb/dex-ai-studio/releases)
+**[Download for Windows x64](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases/latest/download/DEX-AI-Studio-Setup.exe)** · [Portable executable](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases/latest/download/DEX-AI-Studio-Portable.exe) · [Release notes and checksums](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases)
 
 ![DEX AI Studio’s Windows home screen, showing provider setup, workspace selection and recent conversations](docs/home.png)
 

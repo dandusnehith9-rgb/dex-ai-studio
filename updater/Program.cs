@@ -10,7 +10,7 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Repository = "https://github.com/dandusnehith9-rgb/dex-ai-studio";
+    const string Repository = "https://github.com/" + UpdateChannel.Repository;
     const string MainName = "DEX AI Studio.exe";
 
     [STAThread]
@@ -20,7 +20,7 @@ internal static class Program
         try {
             if (check) {
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                var request = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/dandusnehith9-rgb/dex-ai-studio/releases/latest");
+                var request = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + UpdateChannel.Repository + "/releases/latest");
                 request.UserAgent = "DEX-AI-Studio-Updater";
                 request.Accept = "application/vnd.github+json";
                 request.Timeout = 4500;
