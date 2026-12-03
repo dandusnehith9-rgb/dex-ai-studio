@@ -375,3 +375,117 @@ th {
     animation: none;
   }
 }
+.launchpad {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 150px);
+  color: #dedede;
+}
+.launch-inner {
+  width: min(100%, 860px);
+  min-width: 0;
+}
+.launch-inner h1 {
+  font:
+    800 clamp(56px, 8vw, 108px)/1 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: -0.09em;
+  text-align: center;
+  margin: 0 0 36px;
+  color: #555657;
+}
+.launch-inner h1 span {
+  color: #737577;
+}
+.launch-box {
+  background: #252525;
+  border: 1px solid #373737;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 6px 22px #0002;
+}
+.launch-box textarea {
+  width: 100%;
+  min-height: 52px;
+  resize: vertical;
+  background: transparent;
+  border: 0;
+  color: #eee;
+}
+.launch-tools,
+.launch-meta,
+.shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.launch-tools button,
+.launch-tools select,
+.launch-meta button,
+.launch-onboard button {
+  background: transparent;
+  border: 0;
+  color: #c1c1c1;
+}
+.launch-tools select {
+  max-width: min(48vw, 340px);
+  width: auto;
+}
+.launch-tools select option {
+  background: #252525;
+}
+.launch-tools .launch-send {
+  background: #dedede;
+  color: #191919;
+  margin-left: auto;
+}
+.launch-meta {
+  justify-content: space-between;
+  margin: 6px 0;
+  font-size: 12px;
+  color: #a2a2a2;
+}
+.launch-meta span {
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.launch-onboard {
+  text-align: center;
+  color: #aaa;
+  font-size: 13px;
+}
+.shortcuts {
+  margin: 5px 0;
+}
+.layout:has(.launchpad) main {
+  background: #171717;
+}
+.session-strip {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+  overflow-x: auto;
+}
+.session-strip button {
+  display: block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #bcbcbc;
+  font-size: 12px;
+}
+.session-strip button[aria-current="page"] {
+  background: #333;
+  color: white;
+}
+.top:has(.session-strip) {
+  background: #121212;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}

@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import { execFile, spawn } from "node:child_process";
 import { Updates, type Edition } from "./updates";
+import { workspaceCommand } from "./workspace-command";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { streamText, tool, stepCountIs } from "ai";
@@ -175,6 +176,35 @@ async function generate(input: unknown) {
   let output = "";
   try {
     const tools = {
+      run_workspace_command: tool({
+        description:
+          "Propose one non-interactive Windows PowerShell command in the selected workspace. The user reviews the exact command before each run. Inspect stdout, stderr and exitCode; commands time out after 60 seconds.",
+        inputSchema: z.object({
+          command: z
+            .string()
+            .trim()
+            .min(1)
+            .max(2000)
+            .refine(
+              (s) => !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(s),
+              "Use a single visible line of PowerShell.",
+            ),
+        }),
+        execute: async ({ command }) => {
+          const cwd = await resolveFile(root, "");
+          await permission(
+            "run PowerShell",
+            `Working directory: ${cwd}\nRuns as your Windows user. Output goes to ${p.provider}.\n\n${command}`,
+          );
+          emit(a.job + ":log", `PS> ${command}\n`);
+          const result = await workspaceCommand(command, cwd, signal);
+          emit(
+            a.job + ":log",
+            `${result.stdout}\n${result.stderr}\nExit ${result.exitCode}${result.truncated ? " (output shortened)" : ""}\n`,
+          );
+          return result;
+        },
+      }),
       list_files: tool({
         description: "List a workspace directory.",
         inputSchema: z.object({ directory: z.string() }),

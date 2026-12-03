@@ -4,9 +4,11 @@ A Windows desktop client for working with local and cloud models in the same pro
 
 **[Download for Windows x64](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases/latest/download/DEX-AI-Studio-Setup.exe)** · [Portable executable](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases/latest/download/DEX-AI-Studio-Portable.exe) · [Release notes and checksums](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases)
 
-![DEX AI Studio’s Windows home screen, showing provider setup, workspace selection and recent conversations](docs/home.png)
+![DEX AI Studio Home with the centered session composer, mode selector, file attachment and workspace picker](docs/home.png)
 
 ## Start a session
+
+From **Home**, select a configured model, choose **Agent**, and pick a workspace. Try “Check my working tree and summarize what changed.” A tool-capable model can propose a PowerShell command; DEX shows its exact text and working directory before you approve. The model receives the exit code and output. For conversation without command tools, use **Chat**. Type `/` in the Home composer to open a workspace, model, history or settings shortcut.
 
 1. Run the installer, or open the portable executable. Both are unsigned; checksums are included with each release.
 2. Open **Guided setup**. Connect Ollama, LM Studio or another local server, or enter a cloud provider’s API key. No account is needed to launch the app.

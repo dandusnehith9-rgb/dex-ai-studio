@@ -29,6 +29,7 @@ import { Routing } from "./panels";
 import { Button } from "./components/ui/button";
 import { Projects } from "./projects";
 import { Voice } from "./voice";
+import { Launchpad } from "./launchpad";
 import { UpdateGate, UpdateSettings } from "./updates";
 import { Onboarding } from "./onboarding";
 import katex from "rehype-katex";
@@ -60,7 +61,7 @@ function App() {
     [privateRoute, setPrivate] = useState(false);
   const [state, S] = useState<State>(),
     [page, P] = useState("Home"),
-    [collapsed, C] = useState(false),
+    [collapsed, C] = useState(true),
     [current, A] = useState(""),
     [messages, M] = useState<Message[]>([]),
     [prompt, Q] = useState(""),
@@ -92,7 +93,13 @@ function App() {
     });
   }, []);
   async function update() {
-    await refresh();
+    const data = await refresh();
+    if (!pick.model) {
+      const configured =
+        data.profiles.find((p) => p.provider === pick.provider && p.model) ||
+        data.profiles.find((p) => p.model);
+      if (configured) V(configured);
+    }
   }
   function nav(page: string) {
     if (job) return;
@@ -123,28 +130,39 @@ function App() {
     X("");
     P("New Chat");
   }
-  async function send() {
-    const text = prompt.trim();
+  async function send(
+    text = prompt.trim(),
+    sessionMode = mode,
+    attached = context,
+    fresh = false,
+  ) {
     if (!text || !pick.model.trim()) return;
     const id =
-        current ||
+        (!fresh && current) ||
         (await call<string>("create", { ...pick, title: text.slice(0, 90) })),
       job = crypto.randomUUID();
     A(id);
+    if (fresh) {
+      P("New Chat");
+      O(sessionMode);
+      setPrivate(false);
+      setImage(undefined);
+      M([]);
+    }
     Y(state?.chats.find((c) => c.id === id)?.title || text.slice(0, 90));
     J(job);
     Q("");
     M((old) => [...old, { role: "user", content: text }]);
     try {
       await call("generate", {
-        private: privateRoute,
-        image,
+        private: fresh ? false : privateRoute,
+        image: fresh ? undefined : image,
         ...pick,
-        mode,
+        mode: sessionMode,
         chat: id,
         job,
         prompt: text,
-        context,
+        context: attached,
       });
       X("");
     } finally {
@@ -187,7 +205,39 @@ function App() {
             {state?.workspace?.split(/[\\/]/).pop() || "Personal workspace"}
           </span>
           <i />{" "}
-          <span>{job ? "Generating" : pick.model || "No model selected"}</span>
+          <div className="session-strip" aria-label="Recent sessions">
+            {state?.chats
+              .filter((c) => !c.archived)
+              .slice(0, 6)
+              .map((c) => (
+                <button
+                  key={c.id}
+                  title={c.title}
+                  aria-current={
+                    current === c.id && page === "New Chat" ? "page" : undefined
+                  }
+                  disabled={busy || !!job}
+                  onClick={() => {
+                    if (
+                      window.dispatchEvent(
+                        new Event("dex-leave", { cancelable: true }),
+                      )
+                    )
+                      void task(() => open(c));
+                  }}
+                >
+                  {c.title}
+                </button>
+              ))}
+          </div>
+          <button
+            aria-label="Start new conversation"
+            title="Start new conversation"
+            disabled={!!job}
+            onClick={() => nav("New Chat")}
+          >
+            ＋
+          </button>
         </div>
         <motion.article
           key={page}
@@ -201,91 +251,14 @@ function App() {
             <>
               {page === "Home" && (
                 <>
-                  <Title tag="DEX / PERSONAL WORKSPACE" title="Your AI studio">
-                    One workspace for conversations, code, models, and tools.
-                  </Title>
-                  <div className="hero">
-                    <small>GET STARTED</small>
-                    <h2>
-                      {state.profiles.some((p) => p.model)
-                        ? "Start a conversation"
-                        : "Connect your first model"}
-                    </h2>
-                    <p>
-                      Use a local runtime on your machine or connect a cloud
-                      provider. You control where each prompt goes.
-                    </p>
-                    <div className="row">
-                      <button
-                        className="primary"
-                        onClick={() =>
-                          nav(
-                            state.profiles.some((p) => p.model)
-                              ? "New Chat"
-                              : "AI Models",
-                          )
-                        }
-                      >
-                        {state.profiles.some((p) => p.model)
-                          ? "New conversation"
-                          : "Set up AI provider"}{" "}
-                        →
-                      </button>
-                      <button
-                        onClick={() =>
-                          task(async () => {
-                            await call("workspace");
-                            await refresh();
-                          })
-                        }
-                      >
-                        Choose workspace
-                      </button>
-                      <button onClick={() => nav("Setup")}>Guided setup</button>
-                    </div>
-                  </div>
-                  <div className="grid">
-                    {[
-                      ["Conversations", state.chats.length, "Search"],
-                      [
-                        "Configured providers",
-                        state.profiles.filter((p) => p.model).length,
-                        "AI Models",
-                      ],
-                      ["Library entries", state.notes.length, "Knowledge Base"],
-                    ].map(([label, count, to]) => (
-                      <button
-                        className="metric"
-                        key={label}
-                        onClick={() => nav(String(to))}
-                      >
-                        <small>{label}</small>
-                        <strong>{count}</strong>
-                      </button>
-                    ))}
-                  </div>
-                  <h2>Recent conversations</h2>
-                  {!state.chats.length && (
-                    <p>
-                      Your saved chats will appear here after your first
-                      message.
-                    </p>
-                  )}
-                  {state.chats
-                    .filter((c) => !c.archived)
-                    .slice(0, 8)
-                    .map((c) => (
-                      <button
-                        className="line"
-                        key={c.id}
-                        onClick={() => task(() => open(c))}
-                      >
-                        {c.title}
-                        <small>
-                          {c.provider} / {c.model}
-                        </small>
-                      </button>
-                    ))}
+                  <Launchpad
+                    state={state}
+                    pick={pick}
+                    select={V}
+                    nav={nav}
+                    refresh={update}
+                    start={(text, mode, file) => send(text, mode, file, true)}
+                  />
                 </>
               )}
               {(page === "New Chat" || page === "Agents") && (

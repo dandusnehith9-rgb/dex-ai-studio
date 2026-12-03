@@ -9,6 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 const dir = await realpath(await mkdtemp(path.join(os.tmpdir(), "dex-smoke-")));
 const workspace = path.join(dir, "workspace");
+let commandResultSeen = false;
 await mkdir(workspace);
 const server = createServer(async (req, res) => {
   if (req.url === "/v1/models") {
@@ -23,9 +24,20 @@ const server = createServer(async (req, res) => {
   let raw = "";
   for await (const part of req) raw += part;
   const request = JSON.parse(raw);
+  const commandTest = JSON.stringify(request.messages).includes(
+    "Check command environment",
+  );
+  if (
+    commandTest &&
+    request.messages.some(
+      (m) =>
+        m.role === "tool" && JSON.stringify(m.content).includes("smoke-cmd-ok"),
+    )
+  )
+    commandResultSeen = true;
   if (request.tools && !request.messages.some((m) => m.role === "tool")) {
     res.write(
-      `data: ${JSON.stringify({ id: "test", model: "fixture-model", choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: "create_file", arguments: JSON.stringify({ file: "agent.txt", content: "verified by tool" }) } }] }, finish_reason: "tool_calls" }] })}\n\n`,
+      `data: ${JSON.stringify({ id: "test", model: "fixture-model", choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: "call_1", type: "function", function: commandTest ? { name: "run_workspace_command", arguments: JSON.stringify({ command: "if (Test-Path -LiteralPath agent.txt) { Write-Output 'smoke-cmd-ok' }" }) } : { name: "create_file", arguments: JSON.stringify({ file: "agent.txt", content: "verified by tool" }) } }] }, finish_reason: "tool_calls" }] })}\n\n`,
     );
     return res.end("data: [DONE]\n\n");
   }
@@ -67,9 +79,13 @@ try {
   await page.getByText("Connected • 1 models").waitFor();
   await page.getByRole("button", { name: "Save configuration" }).click();
   await page.getByText("Configuration saved.").waitFor();
-  await page.getByRole("button", { name: "New Chat", exact: true }).click();
-  await page.getByLabel("Message", { exact: true }).fill("Smoke conversation");
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page
+    .getByLabel("Start a session", { exact: true })
+    .fill("Smoke conversation");
+  await page
+    .getByRole("button", { name: "Start session", exact: true })
+    .click();
   await page.getByText("Conversation actions", { exact: true }).waitFor();
   await page.getByText("Verified stream", { exact: true }).waitFor();
   await app.close();
@@ -138,6 +154,16 @@ try {
     "verified by tool",
   );
   await page.getByRole("button", { name: "Model Arena", exact: true }).click();
+  await page.evaluate(() =>
+    window.dex.call("generate", {
+      provider: "Ollama",
+      model: "fixture-model",
+      mode: "Agent",
+      prompt: "Check command environment",
+      job: crypto.randomUUID(),
+    }),
+  );
+  assert.ok(commandResultSeen, "PowerShell output reached the model");
   await page.getByPlaceholder("Comparison prompt").fill("Compare");
   await page.locator(".grid select").nth(1).selectOption("Ollama");
   await page.getByRole("button", { name: "Run comparison" }).click();

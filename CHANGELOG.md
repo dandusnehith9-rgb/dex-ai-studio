@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Start a conversation from the centered Home composer. Select a configured model and mode, attach a document, choose the workspace, or type `/` for workspace, model, history and settings shortcuts. Reopen recent sessions from the top bar.
+- Tool-capable models can request a one-line Windows PowerShell command in Agent, Coding and Assistant modes. Review the command and working directory before each run. The model receives the exit code and bounded stdout/stderr. Commands run as the current Windows user, not in a sandbox.
+
 ## 1.1.1
 
 Windows now checks the dedicated `dex-ai-studio-updates` repository for stable releases. Both the installer and portable edition use the new channel. The source repository still publishes matching releases so 1.1.0 clients can migrate through their existing update banner. Local packaging also places a standalone portable executable in `MAIN-Build/`.
