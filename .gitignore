@@ -1,0 +1,14 @@
+node_modules/
+dist/
+release/
+coverage/
+test-results/
+*.log
+.env*
+!.env.example
+*.db*
+*.sqlite*
+*.pem
+*.key
+*.pfx
+.local/
