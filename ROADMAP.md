@@ -2,7 +2,7 @@
 
 ## Product gaps and verification work
 
-- Exercise all named cloud providers with account-entitled models, Windows 10 and configured Blender/Roblox/Unity bridges.
+- Exercise all named cloud providers with account-entitled models, Windows 10, Roblox place-specific mutations and a configured Unity bridge. Extend Blender verification beyond scene inspection.
 - Extend routing beyond configurable intent and privacy rules to measured latency, context budgets, health and pricing. Broaden cost estimates beyond providers that publish usable per-token rates.
 - Extend local embedding search to larger corpora, page/sheet citations, OCR and background indexing.
 - Add multi-document structured research workflows and configurable external search.
