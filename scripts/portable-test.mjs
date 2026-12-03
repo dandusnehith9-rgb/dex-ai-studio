@@ -36,7 +36,12 @@ try {
   assert.ok(ready, "Portable window did not expose its local debugging endpoint");
   browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
   const page = browser.contexts()[0].pages()[0];
-  await page.getByText("Connect your first model", { exact: true }).waitFor();
+  try {
+    await page.getByText("Connect your first model", { exact: true }).waitFor();
+  } catch (error) {
+    console.error("Portable startup:", page.url(), (await page.locator("body").innerText()).slice(0,2000));
+    throw error;
+  }
   await page.getByRole("button", { name: "Skills", exact: true }).click();
   await page.getByPlaceholder("Title", { exact: true }).fill("Portable smoke");
   await page

@@ -8,7 +8,8 @@ import {
   session,
 } from "electron";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import { execFile } from "node:child_process";
@@ -33,6 +34,26 @@ import { semanticSearch } from "./embeddings";
 import type { IPty } from "node-pty";
 
 const ui = path.join(__dirname, "../ui/index.html");
+const uiURL = pathToFileURL(ui).href;
+function canonicalPage(file: string) {
+  if (!app.isPackaged) return realpathSync.native(file);
+  const suffix = path.join("dist", "ui", "index.html");
+  const archive = path.resolve(file, "../../..");
+  if (path.relative(archive, file) !== suffix || path.basename(archive) !== "app.asar") return undefined;
+  return path.join(realpathSync.native(archive), suffix);
+}
+function isStudioPage(url: string) {
+  if (url === uiURL) return true;
+  try {
+    const candidate = new URL(url);
+    if (candidate.protocol !== "file:" || candidate.host || candidate.search || candidate.hash) return false;
+    // The NSIS launcher can supply an 8.3 alias for the same installation.
+    const resolved = canonicalPage(fileURLToPath(candidate));
+    return resolved !== undefined && resolved === canonicalPage(ui);
+  } catch {
+    return false;
+  }
+}
 const str = z.string().max(200000),
   short = z.string().trim().min(1).max(1024);
 const provider = z.enum(Object.keys(defaults) as [Provider, ...Provider[]]);
@@ -857,7 +878,7 @@ async function handle(action: string, input: unknown) {
         ))
       )
         return;
-      const client = new Client({ name: "dex-ai-studio", version: "1.0.0" });
+      const client = new Client({ name: "dex-ai-studio", version: app.getVersion() });
       try {
         await client.connect(transport(url, root), { timeout: 30000 });
         const capabilities = client.getServerCapabilities();
@@ -1074,7 +1095,7 @@ app.whenReady().then(async () => {
       if (
         permission === "media" &&
         contents === win?.webContents &&
-        contents.getURL() === pathToFileURL(ui).href &&
+        isStudioPage(contents.getURL()) &&
         "mediaTypes" in details &&
         details.mediaTypes?.length === 1 &&
         details.mediaTypes[0] === "audio"
@@ -1106,7 +1127,7 @@ app.whenReady().then(async () => {
     if (
       e.sender !== win.webContents ||
       e.senderFrame !== win.webContents.mainFrame ||
-      e.senderFrame.url !== pathToFileURL(ui).href
+      !isStudioPage(e.senderFrame.url)
     )
       throw Error("Invalid sender.");
     return handle(action, input);

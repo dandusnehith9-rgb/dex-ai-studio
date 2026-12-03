@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+Fixed Windows portable startup when the temporary directory uses an 8.3 short-path alias. DEX now recognizes the same installed page under either spelling while continuing to restrict IPC to its own main frame.
+
 ## 1.0.0
 
 - Electron/React desktop workspace with local SQLite persistence and OS-protected provider credentials.

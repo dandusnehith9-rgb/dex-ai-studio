@@ -1,7 +1,7 @@
 {
   "name": "dex-ai-studio",
   "productName": "DEX AI Studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "author": "DEX AI Studio contributors",
   "description": "A local-first desktop workspace for cloud and local AI.",
