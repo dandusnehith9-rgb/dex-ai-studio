@@ -10,7 +10,7 @@
 ## Delivery gates
 
 - Local Windows artifacts: `release/DEX-AI-Studio-Setup.exe` and `release/DEX-AI-Studio-Portable.exe`. Exact sizes and checksums are listed below.
-- GitHub CLI is available but unauthenticated; no GitHub MCP repository tools were available. Public repository, hosted Actions execution and public release are unverified and unpublished.
+- [Repository](https://github.com/dandusnehith9-rgb/dex-ai-studio) · [Hosted build runs](https://github.com/dandusnehith9-rgb/dex-ai-studio/actions) · [Published releases](https://github.com/dandusnehith9-rgb/dex-ai-studio/releases). Use the checksum manifest attached to the specific release you download; separate builds need not be byte-identical.
 - Live Ollama discovery, native inventory/inspection and generation succeeded on an isolated loopback runtime. LM Studio's CLI identified its running server on a non-default port; DEX discovered models and persisted a real generated response. No user model was removed or replaced.
 - Blender 5.3: the packaged DEX client connected to the BlenderMCP server, discovered 12 tools and read the factory scene including its Cube. Roblox's installed official StudioMCP server advertised 41 tools; no open place was available for a mutation test. Unity was not verified.
 - Cloud generation and OpenAI speech need an account with model access. Public OpenRouter discovery, real Crossref citation search and local Git status were verified through DEX.

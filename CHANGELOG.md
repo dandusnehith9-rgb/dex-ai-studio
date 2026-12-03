@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 target — local Windows build
+## 1.0.0
 
 - Electron/React desktop workspace with local SQLite persistence and OS-protected provider credentials.
 - Native and compatible AI adapters, streamed conversations, user-selected routing, model comparison and Ollama management.
@@ -8,4 +8,4 @@
 - Project context, importable skills, document extraction, full-text retrieval and GitHub CLI operations.
 - Automated Windows build, installer and portable smoke scripts, checksums and tag-triggered release workflow.
 
-A version number in an executable does not imply a published GitHub release. See `BUILD_STATUS.md` for verification and outstanding work.
+Windows x64 downloads include an installer, a portable executable, SHA256 checksums and build information. See `BUILD_STATUS.md` for verification and outstanding work.
