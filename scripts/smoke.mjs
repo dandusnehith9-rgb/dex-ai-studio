@@ -1,13 +1,13 @@
 import { _electron as electron } from "playwright";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, realpath, rm } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
-const dir = await mkdtemp(path.join(os.tmpdir(), "dex-smoke-"));
+const dir = await realpath(await mkdtemp(path.join(os.tmpdir(), "dex-smoke-")));
 const workspace = path.join(dir, "workspace");
 await mkdir(workspace);
 const server = createServer(async (req, res) => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { createServer } from "node:http";
-import { mkdtemp, writeFile, mkdir, rm } from "node:fs/promises";
+import { mkdtemp, writeFile, mkdir, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
@@ -44,7 +44,7 @@ describe("workspace and credential boundaries", () => {
     ])
       await expect(resolveFile(root, p, true)).rejects.toThrow();
     expect(await resolveFile(root, "src/b.ts", true)).toBe(
-      path.join(root, "src", "b.ts"),
+      path.join(await realpath(root), "src", "b.ts"),
     );
   });
 });
