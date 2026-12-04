@@ -70,6 +70,7 @@ function App() {
     [needle, find] = useState(""),
     [speaker, filterSpeaker] = useState("all");
   const [receipt, setReceipt] = useState<{
+    actions: string[];
     chat: string;
     seconds: number;
     tokens: number | null;
@@ -85,7 +86,7 @@ function App() {
     [messages, M] = useState<Message[]>([]),
     [prompt, Q] = useState(""),
     [context, X] = useState(""),
-    [mode, O] = useState("Chat"),
+    [mode, O] = useState("Agent"),
     [pick, V] = useState<{ provider: Provider; model: string }>({
       provider: "Ollama",
       model: "",
@@ -152,7 +153,7 @@ function App() {
       X("");
       setPrivate(false);
       setImage(undefined);
-      O(page === "Agents" ? "Agent" : "Chat");
+      O("Agent");
       const p = state?.profiles.find((p) => p.provider === pick.provider);
       if (p?.model) V(p);
     }
@@ -160,7 +161,7 @@ function App() {
   async function open(chat: Chat) {
     setImage(undefined);
     setPrivate(false);
-    O("Chat");
+    O(chat.mode || "Agent");
     A(chat.id);
     V({ provider: chat.provider, model: chat.model });
     M(await call("messages", chat.id));
@@ -194,17 +195,21 @@ function App() {
     M((old) => [...old, { role: "user", content: text }]);
     try {
       const started = performance.now();
-      const usage = await call<{ tokens: number | null }>("generate", {
-        private: fresh ? false : privateRoute,
-        image: fresh ? undefined : image,
-        ...pick,
-        mode: sessionMode,
-        chat: id,
-        job,
-        prompt: text,
-        context: attached,
-      });
+      const usage = await call<{ tokens: number | null; actions: string[] }>(
+        "generate",
+        {
+          private: fresh ? false : privateRoute,
+          image: fresh ? undefined : image,
+          ...pick,
+          mode: sessionMode,
+          chat: id,
+          job,
+          prompt: text,
+          context: attached,
+        },
+      );
       setReceipt({
+        actions: usage.actions,
         chat: id,
         seconds: (performance.now() - started) / 1000,
         tokens: usage.tokens,
@@ -567,6 +572,10 @@ function App() {
                         {receipt.tokens === null
                           ? "usage not reported"
                           : `${receipt.tokens} tokens`}
+                        {" · "}
+                        {receipt.actions.length
+                          ? receipt.actions.join(" · ")
+                          : "No workspace tools called"}
                       </small>
                     )}
                     <textarea

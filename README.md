@@ -10,6 +10,8 @@ A Windows desktop client for working with local and cloud models in the same pro
 
 ## Start a session
 
+New conversations start in **Agent**. DEX creates a `Workspaces/Starter` folder inside its local user-data directory if no workspace has been chosen. The folder shown under the composer is where files are written. Choose a different workspace to work on an existing project. A tool-capable model can create nested text files and request PowerShell; each action still requires your approval. Commands start in that folder and run with your Windows permissions, not inside an OS sandbox. Select **Chat** for text-only conversations.
+
 From **Home**, select a configured model, choose **Agent**, and pick a workspace. Try “Check my working tree and summarize what changed.” A tool-capable model can propose a PowerShell command; DEX shows its exact text and working directory before you approve. The model receives the exit code and output. For conversation without command tools, use **Chat**. Type `/` in the Home composer to open a workspace, model, history or settings shortcut.
 
 1. Run the installer, or open the portable executable. Both are unsigned; checksums are included with each release.

@@ -24,6 +24,9 @@ const server = createServer(async (req, res) => {
   let raw = "";
   for await (const part of req) raw += part;
   const request = JSON.parse(raw);
+  const starterTest = JSON.stringify(request.messages).includes(
+    "Smoke conversation",
+  );
   const commandTest = JSON.stringify(request.messages).includes(
     "Check command environment",
   );
@@ -35,9 +38,44 @@ const server = createServer(async (req, res) => {
     )
   )
     commandResultSeen = true;
-  if (request.tools && !request.messages.some((m) => m.role === "tool")) {
+  const results = request.messages.filter((m) => m.role === "tool");
+  if (
+    request.tools &&
+    (!results.length || (starterTest && results.length === 1))
+  ) {
+    const action = starterTest
+      ? results.length
+        ? {
+            name: "run_workspace_command",
+            arguments: JSON.stringify({
+              command:
+                "Get-Content 'demo/src/agent.txt' | Set-Content 'verified.txt'",
+            }),
+          }
+        : {
+            name: "create_file",
+            arguments: JSON.stringify({
+              file: "demo/src/agent.txt",
+              content: "starter verified",
+            }),
+          }
+      : commandTest
+        ? {
+            name: "run_workspace_command",
+            arguments: JSON.stringify({
+              command:
+                "if (Test-Path -LiteralPath agent.txt) { Write-Output 'smoke-cmd-ok' }",
+            }),
+          }
+        : {
+            name: "create_file",
+            arguments: JSON.stringify({
+              file: "agent.txt",
+              content: "verified by tool",
+            }),
+          };
     res.write(
-      `data: ${JSON.stringify({ id: "test", model: "fixture-model", choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: "call_1", type: "function", function: commandTest ? { name: "run_workspace_command", arguments: JSON.stringify({ command: "if (Test-Path -LiteralPath agent.txt) { Write-Output 'smoke-cmd-ok' }" }) } : { name: "create_file", arguments: JSON.stringify({ file: "agent.txt", content: "verified by tool" }) } }] }, finish_reason: "tool_calls" }] })}\n\n`,
+      `data: ${JSON.stringify({ id: "test", model: "fixture-model", choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: "call_" + results.length, type: "function", function: action }] }, finish_reason: "tool_calls" }] })}\n\n`,
     );
     return res.end("data: [DONE]\n\n");
   }
@@ -89,6 +127,12 @@ try {
   await page.getByText("Connected • 1 models").waitFor();
   await page.getByRole("button", { name: "Save configuration" }).click();
   await page.getByText("Configuration saved.").waitFor();
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBox = async () => ({
+      response: 1,
+      checkboxChecked: false,
+    });
+  });
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await page
     .getByLabel("Start a session", { exact: true })
@@ -98,6 +142,12 @@ try {
     .click();
   await page.getByText("Conversation actions", { exact: true }).waitFor();
   await page.getByText("Verified stream", { exact: true }).waitFor();
+  assert.equal(
+    (
+      await readFile(path.join(dir, "Workspaces/Starter/verified.txt"), "utf8")
+    ).trim(),
+    "starter verified",
+  );
   await app.close();
   app = await launch();
   page = await app.firstWindow();

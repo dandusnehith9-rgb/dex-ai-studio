@@ -20,7 +20,7 @@ const notes = sqliteTable("notes", {
 export function openStore(path: string) {
   const db = new DatabaseSync(path);
   const version = Number(db.prepare("PRAGMA user_version").get()?.user_version);
-  if (version > 3) {
+  if (version > 4) {
     db.close();
     throw Error("This database requires a newer DEX AI Studio version.");
   }
@@ -43,7 +43,8 @@ export function openStore(path: string) {
     END;
     CREATE TRIGGER IF NOT EXISTS unindex_note AFTER DELETE ON notes BEGIN DELETE FROM documents WHERE id=OLD.id; END;
     ${version < 3 ? "INSERT INTO documents SELECT id,title,body FROM notes WHERE kind='Knowledge Base';" : ""}
-    PRAGMA user_version=3; COMMIT;`);
+    ${version < 4 ? "ALTER TABLE chats ADD COLUMN mode TEXT NOT NULL DEFAULT 'Agent';" : ""}
+    PRAGMA user_version=4; COMMIT;`);
   const orm = drizzle(async (sql, params, method) => {
     const statement = db.prepare(sql);
     statement.setReturnArrays(true);
@@ -109,13 +110,15 @@ export function openStore(path: string) {
       return id;
     },
     copy(
-      chat: Pick<Chat, "provider" | "model">,
+      chat: Pick<Chat, "provider" | "model" | "mode">,
       messages: Message[],
       title: string,
     ) {
       db.exec("BEGIN IMMEDIATE");
       try {
         const id = this.create(chat.provider, chat.model, title);
+        if (chat.mode)
+          db.prepare("UPDATE chats SET mode=? WHERE id=?").run(chat.mode, id);
         for (const message of messages)
           this.append(id, message.role, message.content, message.image);
         db.exec("COMMIT");

@@ -30,7 +30,7 @@ export function Launchpad({
   const [text, setText] = useState(
       () => sessionStorage.getItem("dex.home.draft") || "",
     ),
-    [mode, setMode] = useState("Chat"),
+    [mode, setMode] = useState("Agent"),
     [file, setFile] = useState<{ title: string; body: string } | null>(null);
   const { task, error, busy } = useTask();
   const matches = text.startsWith("/")
@@ -154,6 +154,11 @@ export function Launchpad({
           </div>
         </div>
         <div className="launch-meta">
+          <span>
+            {["Agent", "Coding", "Assistant"].includes(mode)
+              ? "Files + PowerShell · approval required"
+              : "Text only · select Agent for tools"}
+          </span>
           <button
             onClick={() =>
               task(async () => {

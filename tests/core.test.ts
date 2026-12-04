@@ -1,11 +1,19 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { createServer } from "node:http";
-import { mkdtemp, writeFile, mkdir, realpath, rm } from "node:fs/promises";
+import {
+  mkdtemp,
+  writeFile,
+  mkdir,
+  realpath,
+  rm,
+  readdir,
+  symlink,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { once } from "node:events";
 import { openStore } from "../desktop/store";
-import { endpoint, resolveFile } from "../desktop/guard";
+import { endpoint, resolveFile, resolveNewFile } from "../desktop/guard";
 import { discover } from "../desktop/providers";
 import type { Provider } from "../src/shared";
 const dirs: string[] = [];
@@ -19,6 +27,23 @@ afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
 });
 describe("workspace and credential boundaries", () => {
+  it("validates the entire new path before creating parents and rejects a linked parent", async () => {
+    const root = await temp(),
+      outside = await temp();
+    await expect(
+      resolveNewFile(root, "generated/.git/config"),
+    ).rejects.toThrow();
+    expect(await readdir(root)).toEqual([]);
+    await symlink(
+      outside,
+      path.join(root, "linked"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    await expect(
+      resolveNewFile(root, "linked/generated/example.txt"),
+    ).rejects.toThrow();
+    expect(await readdir(outside)).toEqual([]);
+  });
   it.each([
     "https://name:secret@example.org",
     "http://example.org",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+New sessions start in Agent mode with real workspace tools. New profiles get a persistent Starter workspace, and existing workspace selections are preserved. The file tool creates missing parent folders and verifies writes. DEX remembers the mode used in each conversation and shows actual tool results, including PowerShell exit codes, in the turn receipt.
+
 ## 1.3.0
 
 DEX AI STUDIOS adds a searchable command and session switcher, focus mode, chat rendering and transcript improvements, six interface preferences, a DEX DEV AI preset, authenticated HTTP MCP configuration, and twelve offline developer utilities. See `docs/studio-features.md` for all 35 additions. Existing Windows executable names, database paths and update-channel asset names are preserved.

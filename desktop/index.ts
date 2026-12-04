@@ -28,7 +28,7 @@ import {
   type Chat,
 } from "../src/shared";
 import { openStore } from "./store";
-import { resolveFile, endpoint } from "./guard";
+import { resolveFile, resolveNewFile, endpoint } from "./guard";
 import { model, discover, inspectModel, providerFailure } from "./providers";
 import { documentText, extensions } from "./documents";
 import { speech, speechModels } from "./speech";
@@ -151,8 +151,8 @@ async function generate(input: unknown) {
   if (a.private) route("", "Private", { Private: p }, [p]);
   if (a.chat) {
     store.db
-      .prepare("UPDATE chats SET provider=?,model=? WHERE id=?")
-      .run(p.provider, p.model, a.chat);
+      .prepare("UPDATE chats SET provider=?,model=?,mode=? WHERE id=?")
+      .run(p.provider, p.model, a.mode, a.chat);
     store.append(a.chat, "user", a.prompt, a.image);
     activeChats.add(a.chat);
   }
@@ -176,6 +176,7 @@ async function generate(input: unknown) {
     if (!allowed) throw Error("User denied permission.");
   }
   let output = "";
+  const actions: string[] = [];
   try {
     const tools = {
       run_workspace_command: tool({
@@ -225,11 +226,11 @@ async function generate(input: unknown) {
       }),
       create_file: tool({
         description:
-          "Create a new text file. Existing files cannot be overwritten.",
+          "Create a new text file using a workspace-relative path. Missing parent directories are created; existing files cannot be overwritten.",
         inputSchema: z.object({ file: short, content: str.max(8000) }),
         execute: async ({ file, content }) => {
           await permission("create file", `${file}\n${content}`);
-          const dest = await resolveFile(root, file, true);
+          const dest = await resolveNewFile(root, file);
           await fs.writeFile(dest, content, { flag: "wx" });
           return { verified: (await read(root, file)) === content };
         },
@@ -342,7 +343,7 @@ async function generate(input: unknown) {
       ),
       abortSignal: signal,
       maxRetries: 2,
-      system: `You are DEX AI Studio. ${a.mode === "Agent" ? "Plan, request workspace tools, inspect results and report verified work." : a.mode === "Research" ? "Analyze supplied sources. Cite only sources you have actually seen." : ""}${a.context ? "\nUser-selected reference material:\n" + a.context : ""}`,
+      system: `You are DEX AI STUDIOS. ${["Agent", "Coding", "Assistant"].includes(a.mode) ? "This desktop session supplies real workspace tools. When the user asks for a file, use create_file with its relative path and actual contents. To edit, read_file then replace_text. To run a command, call run_workspace_command with PowerShell. The desktop requests permission; never treat consent as granted in advance. Inspect tool results, exit codes and errors. Report what actually happened; do not claim an action was impossible without trying an appropriate available tool. Respect denials." : a.mode === "Research" ? "Analyze supplied sources. Cite only sources you have actually seen." : "This is text-only Chat. For file or command requests, explain that Agent mode supplies workspace tools."}${a.context ? "\nUser-selected reference material:\n" + a.context : ""}`,
       ...(["Agent", "Assistant", "Coding"].includes(a.mode)
         ? { tools, stopWhen: stepCountIs(a.mode === "Assistant" ? 2 : 8) }
         : {}),
@@ -358,20 +359,39 @@ async function generate(input: unknown) {
           `Stream interrupted: ${e?.message || "Invalid provider response"}`,
         );
       }
-      if (part.type === "tool-result")
-        emit(a.job + ":log", `Completed ${part.toolName}\n`);
-      if (part.type === "tool-error")
-        emit(a.job + ":log", `Failed ${part.toolName}\n`);
+      if (part.type === "tool-result" || part.type === "tool-error") {
+        let detail =
+          part.type === "tool-error" ? "failed" : "returned a result";
+        if (
+          part.type === "tool-result" &&
+          part.output &&
+          typeof part.output === "object"
+        ) {
+          if ("exitCode" in part.output)
+            detail = `exit ${part.output.exitCode}`;
+          if ("verified" in part.output)
+            detail = part.output.verified ? "verified" : "verification failed";
+        }
+        const entry = `${part.toolName}: ${detail}`;
+        actions.push(entry);
+        emit(a.job + ":log", entry + "\n");
+      }
       if (part.type === "text-delta") {
         output += part.text;
         emit(a.job, part.text);
       }
     }
     signal.throwIfAborted();
-    if (!output) throw Error("Provider returned no text.");
+    if (!output && actions.length)
+      output = `Workspace tool results:\n${actions.map((s) => "- " + s).join("\n")}`;
+    if (!output)
+      throw Error(
+        "Provider returned neither text nor a tool result. Select a model that supports tool calls for Agent mode.",
+      );
     const usage = await result.totalUsage;
     return {
       tokens: usage.totalTokens ?? null,
+      actions,
       inputTokens: usage.inputTokens ?? null,
       outputTokens: usage.outputTokens ?? null,
     };
@@ -1271,6 +1291,15 @@ else
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     startUpdates();
     store = openStore(path.join(app.getPath("userData"), "studio.sqlite"));
+    if (!store.setting("workspace")) {
+      const starter = path.join(
+        app.getPath("userData"),
+        "Workspaces",
+        "Starter",
+      );
+      await fs.mkdir(starter, { recursive: true });
+      store.set("workspace", await fs.realpath(starter));
+    }
     ipcMain.handle("dex:call", (e, action, input) => {
       if (
         e.sender !== win.webContents ||

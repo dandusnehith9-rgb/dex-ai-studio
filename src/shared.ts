@@ -30,6 +30,7 @@ export type Profile = {
   hasKey?: boolean;
 };
 export type Chat = {
+  mode?: string;
   id: string;
   title: string;
   provider: Provider;

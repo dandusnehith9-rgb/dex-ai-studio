@@ -1,5 +1,5 @@
 import path from "node:path";
-import { realpath, lstat } from "node:fs/promises";
+import { realpath, lstat, mkdir } from "node:fs/promises";
 export function endpoint(input: string) {
   const u = new URL(input);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
@@ -15,12 +15,7 @@ export function endpoint(input: string) {
     );
   return u.href.replace(/\/$/, "");
 }
-export async function resolveFile(
-  root: string,
-  relative: string,
-  create = false,
-) {
-  if (!root) throw Error("Choose a workspace folder first.");
+function validateRelative(relative: string) {
   if (
     path.isAbsolute(relative) ||
     relative
@@ -36,6 +31,33 @@ export async function resolveFile(
       )
   )
     throw Error("Restricted workspace path.");
+}
+export async function resolveNewFile(root: string, relative: string) {
+  validateRelative(relative);
+  if (!relative.trim() || /[\\/]$/.test(relative))
+    throw Error("Provide a relative file name.");
+  let parent = "";
+  for (const name of relative.split(/[\\/]/).slice(0, -1)) {
+    if (!name || name === ".") continue;
+    parent = path.join(parent, name);
+    const dir = await resolveFile(root, parent, true);
+    try {
+      await mkdir(dir);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+    if (!(await lstat(await resolveFile(root, parent))).isDirectory())
+      throw Error("Parent is not a directory.");
+  }
+  return resolveFile(root, relative, true);
+}
+export async function resolveFile(
+  root: string,
+  relative: string,
+  create = false,
+) {
+  if (!root) throw Error("Choose a workspace folder first.");
+  validateRelative(relative);
   const base = await realpath(root),
     target = path.resolve(base, relative);
   let resolved: string;
