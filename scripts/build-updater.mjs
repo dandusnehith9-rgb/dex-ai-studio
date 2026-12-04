@@ -37,3 +37,28 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
+for (const name of ["Reporter", "Vault"]) {
+  const exe = `dist\\updater\\DEX-AI-Studio-${name}.exe`;
+  execFileSync(
+    path.join(
+      process.env.SystemRoot,
+      "Microsoft.NET/Framework64/v4.0.30319/csc.exe",
+    ),
+    [
+      "/nologo",
+      "/optimize+",
+      "/target:winexe",
+      "/platform:anycpu",
+      "/win32icon:build\\icon.ico",
+      "/r:System.Windows.Forms.dll",
+      "/r:System.Drawing.dll",
+      "/r:System.Security.dll",
+      `/define:${name.toUpperCase()}`,
+      `/out:${exe}`,
+      "updater\\Companion.cs",
+      "dist\\updater\\Version.cs",
+    ],
+    { stdio: "inherit" },
+  );
+  execFileSync(path.resolve(exe), ["--self-test"], { timeout: 10000 });
+}

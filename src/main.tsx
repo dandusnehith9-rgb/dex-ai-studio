@@ -64,6 +64,7 @@ const navigation = [
   ["Settings", Settings],
 ] as const;
 function App() {
+  const [grants, setGrants] = useState<{ key: string; scope: string[] }[]>([]);
   const { prefs, toggle } = usePreferences();
   const [palette, setPalette] = useState(false),
     [focus, setFocus] = useState(false),
@@ -566,6 +567,22 @@ function App() {
                     )}
                   </div>
                   <div className="composer">
+                    {current &&
+                      !job &&
+                      ["Agent", "Coding", "Assistant"].includes(mode) && (
+                        <button
+                          disabled={busy || !pick.model || !!prompt.trim()}
+                          onClick={() =>
+                            task(() =>
+                              send(
+                                "Continue the unfinished work from the last workspace checkpoint. Check the current workspace state first and skip work already verified.",
+                              ),
+                            )
+                          }
+                        >
+                          Continue work
+                        </button>
+                      )}
                     {receipt?.chat === current && receipt && (
                       <small>
                         Last turn · {receipt.seconds.toFixed(1)} s ·{" "}
@@ -794,6 +811,53 @@ function App() {
                 <>
                   <Title tag="PREFERENCES" title="Settings" />
                   <UpdateSettings />
+                  <section className="card stack">
+                    <h2>Workspace permissions</h2>
+                    <p>
+                      Remembered approvals apply only to one workspace, model
+                      and endpoint. Edits, project scripts and general
+                      PowerShell commands still require review.
+                    </p>
+                    <button
+                      onClick={() =>
+                        task(async () =>
+                          setGrants(await call("workspaceTrust")),
+                        )
+                      }
+                    >
+                      Review saved approvals
+                    </button>
+                    {grants.map((g) => (
+                      <div className="row" key={g.key}>
+                        <span>{g.scope.filter(Boolean).join(" · ")}</span>
+                        <button
+                          onClick={() =>
+                            task(async () => {
+                              await call("revokeWorkspaceTrust", g.key);
+                              setGrants(await call("workspaceTrust"));
+                            })
+                          }
+                        >
+                          Revoke
+                        </button>
+                      </div>
+                    ))}
+                  </section>
+                  <section className="card stack">
+                    <h2>Windows companions</h2>
+                    <button
+                      onClick={() =>
+                        task(() => call("openCompanion", "Reporter"))
+                      }
+                    >
+                      Report a bug by email
+                    </button>
+                    <button
+                      onClick={() => task(() => call("openCompanion", "Vault"))}
+                    >
+                      Open private vault
+                    </button>
+                  </section>
                   <section className="card stack">
                     <h2>Studio preferences</h2>
                     {(Object.keys(switches) as Switch[]).map((k) => (

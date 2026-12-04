@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+Agent and Coding runs can take up to 40 steps and 15 minutes. Step progress, saved tool checkpoints, interruption notices and **Continue work** make longer tasks easier to follow and resume. **Always allow here** remembers supported approvals for a workspace, provider endpoint and model. Settings lets you review and revoke individual grants. Edits, general commands, scripts and MCP calls still require review.
+
+Two Windows companions ship alongside the app: **Reporter** opens a user-reviewed email draft to `dsdexdev@gmail.com`; **Vault** saves a private notebook encrypted with Windows DPAPI. Both are available from Settings or as standalone executables. The Windows ZIP contains the installer, portable app, updater, reporter and vault.
+
 ## 1.3.1
 
 New sessions start in Agent mode with real workspace tools. New profiles get a persistent Starter workspace, and existing workspace selections are preserved. The file tool creates missing parent folders and verifies writes. DEX remembers the mode used in each conversation and shows actual tool results, including PowerShell exit codes, in the turn receipt.

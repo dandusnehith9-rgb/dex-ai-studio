@@ -10,6 +10,10 @@ A Windows desktop client for working with local and cloud models in the same pro
 
 ## Start a session
 
+**Long runs (1.4.0):** Agent and Coding show each step and can work for 40 steps or 15 minutes per turn. If interrupted, reopen the conversation and choose **Continue work**. Tool receipts provide a checkpoint for the next turn. For workspace listing, reading and new-file creation, **Always allow here** saves the permission for this folder, endpoint and model. Two exact inspection commands (`Get-Location` and `Get-ChildItem -Name`) can also be remembered. Use Settings to review and revoke grants.
+
+**Windows companions:** [Get the complete ZIP](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases/latest/download/DEX-AI-Studio-Windows.zip). Reporter opens a draft in your email app; you review and send it. Vault uses Windows current-user encryption for a local notebook; the model does not receive the contents. This is private storage, not a Docker runtime or an isolated command environment.
+
 New conversations start in **Agent**. DEX creates a `Workspaces/Starter` folder inside its local user-data directory if no workspace has been chosen. The folder shown under the composer is where files are written. Choose a different workspace to work on an existing project. A tool-capable model can create nested text files and request PowerShell; each action still requires your approval. Commands start in that folder and run with your Windows permissions, not inside an OS sandbox. Select **Chat** for text-only conversations.
 
 From **Home**, select a configured model, choose **Agent**, and pick a workspace. Try “Check my working tree and summarize what changed.” A tool-capable model can propose a PowerShell command; DEX shows its exact text and working directory before you approve. The model receives the exit code and output. For conversation without command tools, use **Chat**. Type `/` in the Home composer to open a workspace, model, history or settings shortcut.

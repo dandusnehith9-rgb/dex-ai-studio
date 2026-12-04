@@ -15,6 +15,7 @@ import fs from "node:fs/promises";
 import { execFile, spawn } from "node:child_process";
 import { Updates, type Edition } from "./updates";
 import { workspaceCommand } from "./workspace-command";
+import { trustKey } from "./trust";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { streamText, tool, stepCountIs } from "ai";
@@ -161,22 +162,44 @@ async function generate(input: unknown) {
   jobs.set(a.job, controller);
   const signal = AbortSignal.any([
     controller.signal,
-    AbortSignal.timeout(180000),
+    AbortSignal.timeout(
+      ["Agent", "Coding"].includes(a.mode) ? 15 * 60000 : 180000,
+    ),
   ]);
-  async function permission(name: string, detail: string) {
+  const limit = a.mode === "Assistant" ? 2 : 40;
+  async function permission(name: string, detail: string, command?: string) {
     emit(a.job + ":log", `Requested ${name}\n`);
-    const allowed = await approve(
-      `${p.provider} / ${p.model} requests ${name}`,
-      `${root}\n${detail}`,
-    );
+    const scope = trustKey(root, p.provider, p.url, p.model, name, command);
+    const title = `${p.provider} / ${p.model} requests ${name}`;
+    let status = "denied";
+    if (scope && store.setting(scope) === "allow") status = "remembered";
+    else if (scope) {
+      const choice = await dialog.showMessageBox(win, {
+        type: "question",
+        message: title,
+        title: "DEX AI STUDIOS permissions",
+        detail: `${root}\n${detail}\n\nAlways allow remembers "${command || name}" for this folder and this model at ${p.url}. Revoke in Settings.`,
+        buttons: ["Deny", "Allow once", "Always allow here"],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      signal.throwIfAborted();
+      if (choice.response === 2) {
+        store.set(scope, "allow");
+        status = "remembered";
+      } else if (choice.response === 1) status = "allowed";
+    } else if (await approve(title, `${root}\n${detail}`)) status = "allowed";
     signal.throwIfAborted();
     store.db
       .prepare("INSERT INTO executions(chat,tool,status) VALUES(?,?,?)")
-      .run(a.chat ?? "", name, allowed ? "allowed" : "denied");
-    if (!allowed) throw Error("User denied permission.");
+      .run(a.chat ?? "", name, status);
+    if (status === "denied") throw Error("User denied permission.");
+    if (status === "remembered")
+      emit(a.job + ":log", `Using saved workspace approval: ${name}\n`);
   }
   let output = "";
   const actions: string[] = [];
+  let steps = 0;
   try {
     const tools = {
       run_workspace_command: tool({
@@ -198,6 +221,7 @@ async function generate(input: unknown) {
           await permission(
             "run PowerShell",
             `Working directory: ${cwd}\nRuns as your Windows user. Output goes to ${p.provider}.\n\n${command}`,
+            command,
           );
           emit(a.job + ":log", `PS> ${command}\n`);
           const result = await workspaceCommand(command, cwd, signal);
@@ -345,10 +369,14 @@ async function generate(input: unknown) {
       maxRetries: 2,
       system: `You are DEX AI STUDIOS. ${["Agent", "Coding", "Assistant"].includes(a.mode) ? "This desktop session supplies real workspace tools. When the user asks for a file, use create_file with its relative path and actual contents. To edit, read_file then replace_text. To run a command, call run_workspace_command with PowerShell. The desktop requests permission; never treat consent as granted in advance. Inspect tool results, exit codes and errors. Report what actually happened; do not claim an action was impossible without trying an appropriate available tool. Respect denials." : a.mode === "Research" ? "Analyze supplied sources. Cite only sources you have actually seen." : "This is text-only Chat. For file or command requests, explain that Agent mode supplies workspace tools."}${a.context ? "\nUser-selected reference material:\n" + a.context : ""}`,
       ...(["Agent", "Assistant", "Coding"].includes(a.mode)
-        ? { tools, stopWhen: stepCountIs(a.mode === "Assistant" ? 2 : 8) }
+        ? { tools, stopWhen: stepCountIs(limit) }
         : {}),
     });
     for await (const part of result.fullStream) {
+      if (part.type === "start-step") {
+        steps++;
+        emit(a.job + ":log", `Step ${steps} of ${limit}\n`);
+      }
       if (part.type === "error") {
         const e = part.error as {
           statusCode?: number;
@@ -372,7 +400,10 @@ async function generate(input: unknown) {
           if ("verified" in part.output)
             detail = part.output.verified ? "verified" : "verification failed";
         }
-        const entry = `${part.toolName}: ${detail}`;
+        const input = part.input as
+          { file?: unknown; directory?: unknown } | undefined;
+        const target = input?.file ?? input?.directory;
+        const entry = `${part.toolName}${typeof target === "string" ? ` (${target.slice(0, 256)})` : ""}: ${detail}`;
         actions.push(entry);
         emit(a.job + ":log", entry + "\n");
       }
@@ -382,6 +413,8 @@ async function generate(input: unknown) {
       }
     }
     signal.throwIfAborted();
+    if (steps >= limit && (await result.finishReason) === "tool-calls")
+      output += "\n\nPaused at the step limit. Choose Continue work to resume.";
     if (!output && actions.length)
       output = `Workspace tool results:\n${actions.map((s) => "- " + s).join("\n")}`;
     if (!output)
@@ -395,9 +428,20 @@ async function generate(input: unknown) {
       inputTokens: usage.inputTokens ?? null,
       outputTokens: usage.outputTokens ?? null,
     };
+  } catch (error) {
+    if (a.chat)
+      output += `\n\nTurn interrupted: ${controller.signal.aborted ? "stopped by user" : signal.aborted ? "time limit reached" : "request failed"}.`;
+    throw error;
   } finally {
     if (a.chat) {
       activeChats.delete(a.chat);
+      if (actions.length && !output.startsWith("Workspace tool results:"))
+        output +=
+          "\n\nWorkspace checkpoint:\n" +
+          actions
+            .slice(-40)
+            .map((s) => "- " + s)
+            .join("\n");
       if (output) store.append(a.chat, "assistant", output);
     }
     jobs.delete(a.job);
@@ -406,6 +450,33 @@ async function generate(input: unknown) {
 async function handle(action: string, input: unknown) {
   const root = store.setting("workspace");
   switch (action) {
+    case "workspaceTrust":
+      return store.db
+        .prepare(
+          "SELECT key FROM settings WHERE key LIKE 'workspace-trust:%' ORDER BY key",
+        )
+        .all()
+        .map((r) => ({
+          key: r.key,
+          scope: JSON.parse(String(r.key).slice("workspace-trust:".length)),
+        }));
+    case "revokeWorkspaceTrust": {
+      const k = z.string().startsWith("workspace-trust:").parse(input);
+      store.db.prepare("DELETE FROM settings WHERE key=?").run(k);
+      return;
+    }
+    case "openCompanion": {
+      const name = z.enum(["Reporter", "Vault"]).parse(input);
+      const file = path.join(
+        app.isPackaged
+          ? path.dirname(process.execPath)
+          : path.resolve("dist/updater"),
+        `DEX-AI-Studio-${name}.exe`,
+      );
+      const error = await shell.openPath(file);
+      if (error) throw Error(error);
+      return;
+    }
     case "updateState":
       return updates.state;
     case "checkUpdates":

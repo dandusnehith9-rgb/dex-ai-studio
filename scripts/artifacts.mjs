@@ -13,6 +13,21 @@ const files = [
   "DEX-AI-Studio-Portable.exe",
   "DEX-AI-Studio-Updater.exe",
 ];
+for (const name of ["Reporter", "Vault"]) {
+  const file = `DEX-AI-Studio-${name}.exe`;
+  await fs.copyFile(
+    path.join("dist", "updater", file),
+    path.join("release", file),
+  );
+  files.push(file);
+}
+// Archive the public executables explicitly; MAIN-Build may also contain user files.
+const archive = "DEX-AI-Studio-Windows.zip";
+execFileSync("tar.exe", ["-a", "-cf", archive, ...files], {
+  cwd: "release",
+  stdio: "inherit",
+});
+files.push(archive);
 const sums = [];
 for (const f of files) {
   const hash = createHash("sha256");
@@ -47,12 +62,13 @@ await fs.writeFile(
   ),
 );
 console.log(sums.join("\n"));
-const portable = "DEX-AI-Studio-Portable.exe";
 await fs.mkdir("MAIN-Build", { recursive: true });
-const staging = path.join("MAIN-Build", `${randomUUID()}.tmp`);
-try {
-  await fs.copyFile(path.join("release", portable), staging);
-  await fs.rename(staging, path.join("MAIN-Build", portable));
-} finally {
-  await fs.rm(staging, { force: true });
+for (const file of files) {
+  const staging = path.join("MAIN-Build", `${randomUUID()}.tmp`);
+  try {
+    await fs.copyFile(path.join("release", file), staging);
+    await fs.rename(staging, path.join("MAIN-Build", file));
+  } finally {
+    await fs.rm(staging, { force: true });
+  }
 }

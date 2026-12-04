@@ -26,5 +26,8 @@ jobs:
             release/DEX-AI-Studio-Setup.exe
             release/DEX-AI-Studio-Portable.exe
             release/DEX-AI-Studio-Updater.exe
+            release/DEX-AI-Studio-Reporter.exe
+            release/DEX-AI-Studio-Vault.exe
+            release/DEX-AI-Studio-Windows.zip
             release/SHA256SUMS.txt
             release/build-info.json

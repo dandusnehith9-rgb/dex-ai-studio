@@ -24,7 +24,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           test "$TAG" = "v$(node -p "require('./package.json').version")"
-          for asset in DEX-AI-Studio-Setup.exe DEX-AI-Studio-Portable.exe DEX-AI-Studio-Updater.exe SHA256SUMS.txt build-info.json; do
+          for asset in DEX-AI-Studio-Setup.exe DEX-AI-Studio-Portable.exe DEX-AI-Studio-Updater.exe DEX-AI-Studio-Reporter.exe DEX-AI-Studio-Vault.exe DEX-AI-Studio-Windows.zip SHA256SUMS.txt build-info.json; do
             test -s "release/$asset"
           done
           awk -v heading="## ${TAG#v}" '$0 == heading {show=1; next} show && /^## / {exit} show' CHANGELOG.md > "$RUNNER_TEMP/notes.md"

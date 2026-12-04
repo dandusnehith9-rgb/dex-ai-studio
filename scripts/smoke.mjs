@@ -41,24 +41,29 @@ const server = createServer(async (req, res) => {
   const results = request.messages.filter((m) => m.role === "tool");
   if (
     request.tools &&
-    (!results.length || (starterTest && results.length === 1))
+    (!results.length || (starterTest && results.length < 10))
   ) {
     const action = starterTest
-      ? results.length
+      ? results.length > 0 && results.length < 9
         ? {
-            name: "run_workspace_command",
-            arguments: JSON.stringify({
-              command:
-                "Get-Content 'demo/src/agent.txt' | Set-Content 'verified.txt'",
-            }),
+            name: "list_files",
+            arguments: JSON.stringify({ directory: "demo" }),
           }
-        : {
-            name: "create_file",
-            arguments: JSON.stringify({
-              file: "demo/src/agent.txt",
-              content: "starter verified",
-            }),
-          }
+        : results.length
+          ? {
+              name: "run_workspace_command",
+              arguments: JSON.stringify({
+                command:
+                  "Get-Content 'demo/src/agent.txt' | Set-Content 'verified.txt'",
+              }),
+            }
+          : {
+              name: "create_file",
+              arguments: JSON.stringify({
+                file: "demo/src/agent.txt",
+                content: "starter verified",
+              }),
+            }
       : commandTest
         ? {
             name: "run_workspace_command",
@@ -128,10 +133,14 @@ try {
   await page.getByRole("button", { name: "Save configuration" }).click();
   await page.getByText("Configuration saved.").waitFor();
   await app.evaluate(({ dialog }) => {
-    dialog.showMessageBox = async () => ({
-      response: 1,
-      checkboxChecked: false,
-    });
+    let lists = 0;
+    dialog.showMessageBox = async (win, options) => {
+      if (options.message.includes("requests list files")) {
+        if (++lists > 1) throw Error("Workspace grant prompted twice");
+        return { response: 2, checkboxChecked: false };
+      }
+      return { response: 1, checkboxChecked: false };
+    };
   });
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await page
@@ -152,6 +161,16 @@ try {
   app = await launch();
   page = await app.firstWindow();
   await page.getByRole("button", { name: /Smoke conversation/ }).click();
+  const grants = await page.evaluate(() => window.dex.call("workspaceTrust"));
+  assert.equal(grants.length, 1);
+  await page.evaluate(
+    (key) => window.dex.call("revokeWorkspaceTrust", key),
+    grants[0].key,
+  );
+  assert.deepEqual(
+    await page.evaluate(() => window.dex.call("workspaceTrust")),
+    [],
+  );
   await page.getByText("Verified stream", { exact: true }).waitFor();
   await app.evaluate(({ dialog }, root) => {
     dialog.showOpenDialog = async () => ({

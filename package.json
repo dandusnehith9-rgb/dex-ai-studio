@@ -1,7 +1,7 @@
 {
   "name": "dex-ai-studio",
   "productName": "DEX AI Studio",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "private": true,
   "author": "DEX AI Studio contributors",
   "description": "A local-first desktop workspace for cloud and local AI.",
@@ -33,6 +33,14 @@
     ],
     "npmRebuild": false,
     "extraFiles": [
+      {
+        "from": "dist/updater/DEX-AI-Studio-Reporter.exe",
+        "to": "DEX-AI-Studio-Reporter.exe"
+      },
+      {
+        "from": "dist/updater/DEX-AI-Studio-Vault.exe",
+        "to": "DEX-AI-Studio-Vault.exe"
+      },
       {
         "from": "dist/updater/DEX-AI-Studio-Updater.exe",
         "to": "DEX-AI-Studio-Updater.exe"
