@@ -1,4 +1,4 @@
-# Using DEX AI Studio
+# Using DEX AI STUDIOS
 
 A Windows desktop workspace for local and cloud AI. Chat with a selected model, compare responses, edit a project in Monaco, run an interactive Windows terminal, or give an agent permission to use workspace and MCP tools. The application launches offline without an account or API key.
 
@@ -61,7 +61,7 @@ node scripts/portable-test.mjs
 powershell -ExecutionPolicy Bypass -File scripts/installer-test.ps1
 ```
 
-`npm run package` writes the installer, portable app, updater, SHA256 digests and build information to `release/`. It also places a standalone copy at `MAIN-Build/DEX-AI-Studio-Portable.exe`. For an exact copy of the hosted build, use the portable download from the updates repository. The smoke suite uses an isolated profile, a loopback test provider and temporary files. `scripts/live-local.mjs` additionally tests a real installed **llama-server.exe** and GGUF supplied as arguments. See [architecture and database recovery](architecture.md), [build status](../BUILD_STATUS.md), and [roadmap](../ROADMAP.md).
+`npm run package` writes the installer, portable app, updater, reporter, vault, complete Windows ZIP, SHA256 manifest and build information to `release/`. It also copies the executables and ZIP to `MAIN-Build/`. For an exact copy of a published build, use the [Windows update channel](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases/latest). The smoke suite uses an isolated profile, a loopback test provider and temporary files. `scripts/live-local.mjs` additionally tests a real installed **llama-server.exe** and GGUF supplied as arguments. See [architecture and database recovery](architecture.md), [build status](../BUILD_STATUS.md), and [roadmap](../ROADMAP.md).
 
 ## Troubleshooting
 

@@ -1,5 +1,9 @@
 # Build status
 
+## Published Windows builds
+
+Use the [latest stable release](https://github.com/dandusnehith9-rgb/dex-ai-studio-updates/releases/latest) for current binaries, build information and checksums. The [Windows packaging workflow](https://github.com/dandusnehith9-rgb/dex-ai-studio/actions/workflows/windows.yml) exercises the packaged app before release. The sections below are historical verification records; their hashes apply only to the builds named there.
+
 ## Windows updater (1.1.0)
 
 The companion updater builds as a separate executable. Local lint and TypeScript validation passed; Vitest passed 23/23 tests. Live upgrade checks used two disposable, updater-enabled fixtures labeled 1.0.0, one installed and one portable. Both discovered public v1.0.1, downloaded from GitHub on clicking the banner, verified the executable, restarted into v1.0.1 and preserved a SQLite entry. These fixtures are not the historical 1.0.x releases, which do not have an updater. See the linked hosted runs and release manifests for current artifact status.
