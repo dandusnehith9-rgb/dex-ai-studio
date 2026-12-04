@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="54" viewBox="0 0 300 54" role="img" aria-labelledby="label">
+  <title id="label">Download portable app for Windows x64</title>
+  <rect x=".5" y=".5" width="299" height="53" rx="9" fill="#d5c5ff" stroke="#827099"/>
+  <path d="M27 15v16m-6-6 6 6 6-6m-16 8v5h20v-5" fill="none" stroke="#252035" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="52" y="33" fill="#231d31" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="650">Download portable app</text>
+</svg>

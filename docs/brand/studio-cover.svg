@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 300" width="1080" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">DEX AI STUDIOS</title>
+  <desc id="desc">Windows AI workbench. Three offset panes show a prompt, a source file, and a terminal.</desc>
+  <defs>
+    <linearGradient id="base" x2="1" y2=".32" gradientUnits="objectBoundingBox">
+      <stop stop-color="#10111b"/><stop offset=".57" stop-color="#19172e"/><stop offset="1" stop-color="#292347"/>
+    </linearGradient>
+    <linearGradient id="pane" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#514472"/><stop offset="1" stop-color="#262337"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#aaa2d0" opacity=".32"/></pattern>
+    <clipPath id="edge"><rect width="1080" height="300" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)">
+    <rect width="1080" height="300" fill="url(#base)"/>
+    <rect x="574" width="506" height="300" fill="url(#grid)"/>
+    <g fill="none" stroke="#9887c3" opacity=".28">
+      <path d="M556 300 754 102h279l47-47M627 300l86-86h260l107-107M671 0l-38 38h-76"/>
+      <circle cx="557" cy="38" r="3"/>
+    </g>
+    <g transform="translate(46 40)">
+      <path d="m15 0 14 8v17l-14 8-14-8V8Z" fill="none" stroke="#b299ff" stroke-width="2.7"/>
+      <path d="m11 9 10 6v4l-10 6Z" fill="none" stroke="#aadeec" stroke-width="2"/>
+      <text x="45" y="22" font-family="Consolas,monospace" font-size="13" fill="#d6c9ff" letter-spacing="2">WINDOWS AI WORKBENCH</text>
+    </g>
+    <g font-family="Segoe UI,Arial,sans-serif">
+      <text x="44" y="156" font-size="69" font-weight="700" letter-spacing="-3" fill="#f5f2ff">DEX AI STUDIOS</text>
+      <text x="49" y="201" font-size="23" fill="#d3cfe0">Local models. Real files. Your terminal.</text>
+    </g>
+    <path d="M49 251h43" fill="none" stroke="#b49aff" stroke-width="3"/>
+    <text x="107" y="256" font-family="Consolas,monospace" font-size="13" letter-spacing="2" fill="#bcb1d5">OPEN SOURCE  /  WINDOWS x64</text>
+    <g transform="translate(692 53) skewY(-9)">
+      <rect x="82" y="60" width="212" height="137" rx="9" fill="#242838" stroke="#78a5b9" stroke-width="1.5"/>
+      <path d="M102 167h63m10 0h23" stroke="#8dbcca" stroke-width="4"/>
+      <rect x="41" y="30" width="212" height="137" rx="9" fill="#38304f" stroke="#a79ac6" stroke-width="1.5"/>
+      <path d="M62 139h93m9 0h36" stroke="#ae9dc7" stroke-width="4"/>
+      <rect width="212" height="137" rx="9" fill="url(#pane)" stroke="#c0a8ff" stroke-width="2"/>
+      <path d="M1 29h210" stroke="#9f8fb6" opacity=".7"/>
+      <g fill="#c5b1ed"><circle cx="15" cy="15" r="3"/><circle cx="26" cy="15" r="3"/><circle cx="37" cy="15" r="3"/></g>
+      <path d="m24 56 17 13-17 13m25 2h23" fill="none" stroke="#c4b2ff" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M24 104h69m9 0h32m8 0h30" fill="none" stroke="#9edbcf" stroke-width="4"/>
+    </g>
+    <rect x=".5" y=".5" width="1079" height="299" rx="18" fill="none" stroke="#797089" opacity=".55"/>
+  </g>
+</svg>
