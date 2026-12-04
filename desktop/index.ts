@@ -29,7 +29,7 @@ import {
 } from "../src/shared";
 import { openStore } from "./store";
 import { resolveFile, endpoint } from "./guard";
-import { model, discover, inspectModel } from "./providers";
+import { model, discover, inspectModel, providerFailure } from "./providers";
 import { documentText, extensions } from "./documents";
 import { speech, speechModels } from "./speech";
 import { semanticSearch } from "./embeddings";
@@ -85,7 +85,9 @@ function emit(id: string, text: string) {
   if (!win.isDestroyed()) win.webContents.send("dex:event", { id, text });
 }
 function key(p: Provider) {
-  const secret = store.profile(p).secret;
+  const { secret, url } = store.profile(p);
+  if (!secret && p === "DEX DEV AI" && endpoint(url) === defaults[p])
+    return process.env.DEX_DEV_AI_KEY || "";
   return secret ? safeStorage.decryptString(Buffer.from(secret, "base64")) : "";
 }
 async function approve(title: string, detail: string) {
@@ -93,7 +95,7 @@ async function approve(title: string, detail: string) {
     (
       await dialog.showMessageBox(win, {
         type: "question",
-        title: "DEX AI Studio • Permission",
+        title: "DEX AI STUDIOS • Permission",
         message: title,
         detail: detail.slice(0, 10000),
         buttons: ["Deny", "Allow once"],
@@ -346,7 +348,16 @@ async function generate(input: unknown) {
         : {}),
     });
     for await (const part of result.fullStream) {
-      if (part.type === "error") throw part.error;
+      if (part.type === "error") {
+        const e = part.error as {
+          statusCode?: number;
+          message?: string;
+        } | null;
+        if (e?.statusCode) throw Error(providerFailure(e.statusCode, "Chat"));
+        throw Error(
+          `Stream interrupted: ${e?.message || "Invalid provider response"}`,
+        );
+      }
       if (part.type === "tool-result")
         emit(a.job + ":log", `Completed ${part.toolName}\n`);
       if (part.type === "tool-error")
@@ -917,12 +928,14 @@ async function handle(action: string, input: unknown) {
       }
       return r.text();
     }
+    case "mcpSessions":
+      return [...clients.keys()];
     case "mcpConnect": {
       const url = short.parse(input);
       const config = mcpConfig(url);
       if (
         !(await approve(
-          typeof config === "string"
+          typeof config === "string" || "url" in config
             ? "Connect to MCP server?"
             : "Run this MCP server as your Windows user?",
           url,
@@ -948,7 +961,10 @@ async function handle(action: string, input: unknown) {
         await clients.get(url)?.close();
         clients.set(url, client);
         client.onclose = () => {
-          if (clients.get(url) === client) clients.delete(url);
+          if (clients.get(url) === client) {
+            clients.delete(url);
+            emit("mcp:sessions", JSON.stringify([...clients.keys()]));
+          }
         };
         return { tools, resources, prompts };
       } catch (e) {

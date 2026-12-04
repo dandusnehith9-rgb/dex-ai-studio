@@ -71,6 +71,16 @@ try {
     await mkdir("docs", { recursive: true });
     await page.screenshot({ path: "docs/home.png" });
   }
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("Find page or session").fill("Developer Bench");
+  await page.getByLabel("Find page or session").press("Enter");
+  await page.getByLabel("Operation").selectOption("Color contrast");
+  await page.getByLabel("Input", { exact: true }).fill("#ffffff #000000");
+  await page.getByRole("button", { name: "Run locally" }).click();
+  await page.waitForFunction(() =>
+    document.querySelector("textarea[readonly]")?.value.includes("21.00:1"),
+  );
+  await page.getByRole("button", { name: "Home", exact: true }).click();
   await page.getByRole("button", { name: "Set up AI provider" }).click();
   await page
     .getByLabel("API endpoint")

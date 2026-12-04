@@ -11,14 +11,30 @@ const config = z
   })
   .strict();
 export function mcpConfig(value: string) {
-  return value.trim().startsWith("{")
-    ? config.parse(JSON.parse(value))
-    : endpoint(value);
+  if (!value.trim().startsWith("{")) return endpoint(value);
+  const parsed = JSON.parse(value);
+  if (parsed && typeof parsed === "object" && "url" in parsed)
+    return z
+      .object({
+        url: z.string().transform(endpoint),
+        bearerEnv: z.string().regex(/^[A-Z_][A-Z0-9_]*$/),
+      })
+      .strict()
+      .parse(parsed);
+  return config.parse(parsed);
 }
 export function transport(value: string, cwd: string) {
   const settings = mcpConfig(value);
-  if (typeof settings === "string")
-    return new StreamableHTTPClientTransport(new URL(settings), {
+  if (typeof settings === "string" || "url" in settings) {
+    const url = typeof settings === "string" ? settings : settings.url;
+    const token =
+      typeof settings === "string" ? "" : process.env[settings.bearerEnv];
+    if (typeof settings !== "string" && !token)
+      throw Error(`Environment variable ${settings.bearerEnv} is not set.`);
+    return new StreamableHTTPClientTransport(new URL(url), {
+      requestInit: token
+        ? { headers: { Authorization: `Bearer ${token}` } }
+        : undefined,
       fetch: (u, i) =>
         fetch(u, {
           ...i,
@@ -29,6 +45,7 @@ export function transport(value: string, cwd: string) {
           ]),
         }),
     });
+  }
   const env: Record<string, string> = {};
   for (const name of [
     "PATH",

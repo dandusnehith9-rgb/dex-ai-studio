@@ -97,7 +97,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
           {status.phase === "available" && (
             <div className="release-banner" role="status">
               <div>
-                <strong>DEX AI Studio {status.version} is available</strong>
+                <strong>DEX AI STUDIOS {status.version} is available</strong>
                 <span>
                   {error ||
                     status.message ||
@@ -115,7 +115,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
       {(!opened || working) && (
         <div className="update-screen" role="status" aria-live="polite">
           <Mark />
-          <small>DEX AI STUDIO</small>
+          <small>DEX AI STUDIOS</small>
           <h1>
             {!opened
               ? "Checking for updates"
@@ -129,7 +129,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
             {!opened
               ? "Opening your workspace shortly."
               : status.phase === "installing"
-                ? "DEX AI Studio will restart automatically."
+                ? "DEX AI STUDIOS will restart automatically."
                 : status.phase === "verifying"
                   ? "Checking the release checksum."
                   : `${percent}% · ${((status.received || 0) / 1048576).toFixed(1)} of ${((status.total || 0) / 1048576).toFixed(1)} MB`}
@@ -161,7 +161,7 @@ export function UpdateSettings() {
   return (
     <section className="card stack">
       <small>APPLICATION</small>
-      <h2>DEX AI Studio {s.installed}</h2>
+      <h2>DEX AI STUDIOS {s.installed}</h2>
       <p>{text}</p>
       {s.phase !== "disabled" && (
         <button

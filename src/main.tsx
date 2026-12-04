@@ -30,6 +30,13 @@ import { Button } from "./components/ui/button";
 import { Projects } from "./projects";
 import { Voice } from "./voice";
 import { Launchpad } from "./launchpad";
+import {
+  Bench,
+  Switcher,
+  switches,
+  usePreferences,
+  type Switch,
+} from "./studio-kit";
 import { UpdateGate, UpdateSettings } from "./updates";
 import { Onboarding } from "./onboarding";
 import katex from "rehype-katex";
@@ -48,6 +55,7 @@ const navigation = [
   ["AI Models", Boxes],
   ["Model Arena", Columns2],
   ["Coding Workspace", Code2],
+  ["Developer Bench", Boxes],
   ["MCP Servers", Plug],
   ["Skills", Zap],
   ["Knowledge Base", BookOpen],
@@ -56,6 +64,17 @@ const navigation = [
   ["Settings", Settings],
 ] as const;
 function App() {
+  const { prefs, toggle } = usePreferences();
+  const [palette, setPalette] = useState(false),
+    [focus, setFocus] = useState(false),
+    [needle, find] = useState(""),
+    [speaker, filterSpeaker] = useState("all");
+  const [receipt, setReceipt] = useState<{
+    chat: string;
+    seconds: number;
+    tokens: number | null;
+  }>();
+  const [launchError, setLaunchError] = useState("");
   const [image, setImage] = useState<string>();
   const [routeIntent, setIntent] = useState<Intent | "Automatic">("Automatic"),
     [privateRoute, setPrivate] = useState(false);
@@ -77,6 +96,25 @@ function App() {
   const { error, task, busy } = useTask(),
     live = useStream(job),
     log = useStream(job + ":log");
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        !job &&
+        !busy
+      ) {
+        e.preventDefault();
+        setPalette((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [job, busy]);
+  useEffect(() => {
+    find("");
+    filterSpeaker("all");
+  }, [current]);
   async function refresh() {
     const data = await call<State>("state");
     S(data);
@@ -106,6 +144,7 @@ function App() {
     if (!window.dispatchEvent(new Event("dex-leave", { cancelable: true })))
       return;
     P(page);
+    setLaunchError("");
     if (page === "New Chat" || page === "Agents") {
       A("");
       M([]);
@@ -154,7 +193,8 @@ function App() {
     Q("");
     M((old) => [...old, { role: "user", content: text }]);
     try {
-      await call("generate", {
+      const started = performance.now();
+      const usage = await call<{ tokens: number | null }>("generate", {
         private: fresh ? false : privateRoute,
         image: fresh ? undefined : image,
         ...pick,
@@ -163,6 +203,11 @@ function App() {
         job,
         prompt: text,
         context: attached,
+      });
+      setReceipt({
+        chat: id,
+        seconds: (performance.now() - started) / 1000,
+        tokens: usage.tokens,
       });
       X("");
     } finally {
@@ -174,12 +219,35 @@ function App() {
   }
   const panel = state && { state, refresh: update };
   return (
-    <div className={"layout " + (collapsed ? "collapsed" : "")}>
+    <div
+      className={[
+        "layout",
+        collapsed ? "collapsed" : "",
+        focus ? "focus-view" : "",
+        ...Object.entries(prefs)
+          .filter(([, on]) => on)
+          .map(([k]) => "pref-" + k),
+      ].join(" ")}
+    >
+      {palette && state && (
+        <Switcher
+          pages={navigation.map(([name]) => name)}
+          chats={state.chats}
+          go={nav}
+          resume={(c) => {
+            if (
+              window.dispatchEvent(new Event("dex-leave", { cancelable: true }))
+            )
+              void task(() => open(c));
+          }}
+          close={() => setPalette(false)}
+        />
+      )}
       <nav>
         <div className="brand">
           <Hexagon />
           <span>
-            DEX <b>Studio</b>
+            DEX <b>AI STUDIOS</b>
           </span>
         </div>
         <small>WORKBENCH</small>
@@ -198,6 +266,17 @@ function App() {
       </nav>
       <main>
         <div className="top">
+          <button
+            title="Quick switcher (Ctrl+K)"
+            aria-label="Quick switcher"
+            disabled={!state || busy || !!job}
+            onClick={() => setPalette(true)}
+          >
+            <Search size={16} />
+          </button>
+          <button aria-pressed={focus} onClick={() => setFocus((v) => !v)}>
+            {focus ? "Exit focus" : "Focus"}
+          </button>
           <button aria-label="Toggle sidebar" onClick={() => C(!collapsed)}>
             <PanelLeft size={16} />
           </button>
@@ -241,10 +320,10 @@ function App() {
         </div>
         <motion.article
           key={page}
-          initial={{ opacity: 0.7, y: 4 }}
+          initial={prefs.motion ? false : { opacity: 0.7, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <Notice>{error}</Notice>
+          <Notice>{error || launchError}</Notice>
           {!state ? (
             <p>Opening local database…</p>
           ) : (
@@ -252,12 +331,21 @@ function App() {
               {page === "Home" && (
                 <>
                   <Launchpad
+                    ctrlSend={!!prefs.send}
                     state={state}
                     pick={pick}
                     select={V}
                     nav={nav}
                     refresh={update}
-                    start={(text, mode, file) => send(text, mode, file, true)}
+                    start={async (text, mode, file) => {
+                      setLaunchError("");
+                      try {
+                        await send(text, mode, file, true);
+                      } catch (e) {
+                        setLaunchError(String(e));
+                        throw e;
+                      }
+                    }}
                   />
                 </>
               )}
@@ -354,69 +442,133 @@ function App() {
                       </button>
                     </div>
                   </details>
-                  <div className="transcript">
-                    {messages.map((m, i) => (
-                      <section className="message" key={i}>
-                        <small>{m.role === "user" ? "YOU" : "ASSISTANT"}</small>
-                        <Markdown
-                          remarkPlugins={[gfm, math]}
-                          rehypePlugins={[
-                            [
-                              katex,
-                              { trust: false, maxExpand: 500, maxSize: 20 },
-                            ],
-                          ]}
+                  {messages.length > 0 && (
+                    <details>
+                      <summary>Transcript tools</summary>
+                      <div className="row">
+                        <input
+                          aria-label="Find in transcript"
+                          placeholder="Find in this conversation"
+                          value={needle}
+                          onChange={(e) => find(e.target.value)}
+                        />
+                        <select
+                          aria-label="Message role"
+                          value={speaker}
+                          onChange={(e) => filterSpeaker(e.target.value)}
                         >
-                          {m.content}
-                        </Markdown>
-                        {m.image && (
-                          <img
-                            src={m.image}
-                            alt="Attached image"
-                            style={{ maxHeight: 200 }}
-                          />
-                        )}
-                        {!job && (
-                          <div className="row">
-                            <button
-                              onClick={() =>
-                                void navigator.clipboard.writeText(m.content)
-                              }
+                          <option value="all">All speakers</option>
+                          <option value="user">You</option>
+                          <option value="assistant">Assistant</option>
+                        </select>
+                        <button
+                          onClick={() =>
+                            task(() =>
+                              navigator.clipboard.writeText(
+                                messages
+                                  .map((m) => `## ${m.role}\n\n${m.content}`)
+                                  .join("\n\n"),
+                              ),
+                            )
+                          }
+                        >
+                          Copy transcript
+                        </button>
+                        <button
+                          onClick={() =>
+                            document
+                              .querySelector(".composer textarea")
+                              ?.scrollIntoView({ block: "center" })
+                          }
+                        >
+                          Jump to composer
+                        </button>
+                      </div>
+                    </details>
+                  )}
+                  <div className="transcript">
+                    {messages.map(
+                      (m, i) =>
+                        (speaker === "all" || speaker === m.role) &&
+                        m.content
+                          .toLowerCase()
+                          .includes(needle.toLowerCase()) && (
+                          <section className="message" key={i}>
+                            <small>
+                              {m.role === "user" ? "YOU" : "ASSISTANT"}
+                            </small>
+                            <Markdown
+                              remarkPlugins={[gfm, math]}
+                              rehypePlugins={[
+                                [
+                                  katex,
+                                  { trust: false, maxExpand: 500, maxSize: 20 },
+                                ],
+                              ]}
                             >
-                              Copy
-                            </button>
-                            <button
-                              onClick={() =>
-                                task(async () => {
-                                  const id = await call<string>("branch", {
-                                    id: current,
-                                    count: m.role === "user" ? i : i + 1,
-                                  });
-                                  const data = await refresh();
-                                  await open(
-                                    data.chats.find((c) => c.id === id)!,
-                                  );
-                                  if (m.role === "user") Q(m.content);
-                                })
-                              }
-                            >
-                              {m.role === "user"
-                                ? "Edit in new branch"
-                                : "Branch here"}
-                            </button>
-                          </div>
-                        )}
-                      </section>
-                    ))}
+                              {m.content}
+                            </Markdown>
+                            {m.image && (
+                              <img
+                                src={m.image}
+                                alt="Attached image"
+                                style={{ maxHeight: 200 }}
+                              />
+                            )}
+                            {!job && (
+                              <div className="row">
+                                <button
+                                  onClick={() =>
+                                    void navigator.clipboard.writeText(
+                                      m.content,
+                                    )
+                                  }
+                                >
+                                  Copy
+                                </button>
+                                <button
+                                  onClick={() =>
+                                    task(async () => {
+                                      const id = await call<string>("branch", {
+                                        id: current,
+                                        count: m.role === "user" ? i : i + 1,
+                                      });
+                                      const data = await refresh();
+                                      await open(
+                                        data.chats.find((c) => c.id === id)!,
+                                      );
+                                      if (m.role === "user") Q(m.content);
+                                    })
+                                  }
+                                >
+                                  {m.role === "user"
+                                    ? "Edit in new branch"
+                                    : "Branch here"}
+                                </button>
+                              </div>
+                            )}
+                          </section>
+                        ),
+                    )}
                     {job && (
                       <section className="message">
                         <small>STREAMING • {pick.model}</small>
-                        <Markdown>{live}</Markdown>
+                        <div className="stream-text">
+                          {live || "Waiting for the first response…"}
+                        </div>
                         <pre>{log}</pre>
                       </section>
                     )}
                   </div>
                   <div className="composer">
+                    {receipt?.chat === current && receipt && (
+                      <small>
+                        Last turn · {receipt.seconds.toFixed(1)} s ·{" "}
+                        {receipt.tokens === null
+                          ? "usage not reported"
+                          : `${receipt.tokens} tokens`}
+                      </small>
+                    )}
                     <textarea
                       aria-label="Message"
                       placeholder={`Message ${pick.model || "your model"}…`}
@@ -424,12 +576,19 @@ function App() {
                       value={prompt}
                       onChange={(e) => Q(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey && !busy) {
+                        if (
+                          e.key === "Enter" &&
+                          !e.shiftKey &&
+                          !e.nativeEvent.isComposing &&
+                          (!prefs.send || e.ctrlKey || e.metaKey) &&
+                          !busy
+                        ) {
                           e.preventDefault();
                           void task(send);
                         }
                       }}
                     />
+                    <small>{prompt.length.toLocaleString()} characters</small>
                     {context && (
                       <button onClick={() => X("")}>
                         Attached context: {context.length} characters ×
@@ -621,10 +780,24 @@ function App() {
                 </Suspense>
               )}
               {page === "GitHub" && <Github />}
+              {page === "Developer Bench" && <Bench />}
               {page === "Settings" && (
                 <>
                   <Title tag="PREFERENCES" title="Settings" />
                   <UpdateSettings />
+                  <section className="card stack">
+                    <h2>Studio preferences</h2>
+                    {(Object.keys(switches) as Switch[]).map((k) => (
+                      <label key={k}>
+                        <input
+                          type="checkbox"
+                          checked={!!prefs[k]}
+                          onChange={() => toggle(k)}
+                        />{" "}
+                        {switches[k]}
+                      </label>
+                    ))}
+                  </section>
                   <Routing {...panel!} />
                   <section className="card stack">
                     <h2>Workspace & storage</h2>

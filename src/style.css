@@ -489,3 +489,66 @@ th {
   top: 0;
   z-index: 2;
 }
+.layout.focus-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+.focus-view > nav {
+  display: none;
+}
+.pref-large {
+  font-size: 17px;
+}
+.pref-dense article {
+  padding: 16px 22px;
+}
+.pref-dense nav button,
+.pref-dense .message {
+  padding: 5px 8px;
+}
+.pref-wrap pre,
+.stream-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pref-contrast {
+  color: #fff;
+  background: #090909;
+}
+.pref-contrast
+  :is(button, textarea, input, select, .message, .card, .composer) {
+  border: 1px solid #aaa;
+}
+.pref-contrast :is(small, p) {
+  color: #eee;
+}
+.pref-motion * {
+  animation: none !important;
+  transition: none !important;
+}
+.switcher {
+  margin: 10vh auto;
+  width: min(640px, 92vw);
+  max-height: 72vh;
+  background: #212122;
+  color: #eee;
+  padding: 16px;
+  border: 1px solid #555;
+  border-radius: 9px;
+}
+.switcher::backdrop {
+  background: #0009;
+}
+.switcher > button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  margin-top: 3px;
+}
+.switcher input {
+  flex: 1;
+  min-width: 0;
+}
+.launch-inner h1 {
+  font-size: clamp(28px, 5vw, 74px);
+}

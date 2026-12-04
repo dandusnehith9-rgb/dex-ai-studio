@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+DEX AI STUDIOS adds a searchable command and session switcher, focus mode, chat rendering and transcript improvements, six interface preferences, a DEX DEV AI preset, authenticated HTTP MCP configuration, and twelve offline developer utilities. See `docs/studio-features.md` for all 35 additions. Existing Windows executable names, database paths and update-channel asset names are preserved.
+
 ## 1.2.0
 
 - Start a conversation from the centered Home composer. Select a configured model and mode, attach a document, choose the workspace, or type `/` for workspace, model, history and settings shortcuts. Reopen recent sessions from the top bar.

@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { defaults, type Note, type Provider } from "./shared";
+import {
+  defaults,
+  dexModel,
+  dexAlias,
+  type Note,
+  type Provider,
+} from "./shared";
 import {
   call,
   Title,
@@ -91,6 +97,19 @@ export function Models({
           </datalist>
         </label>
         <div className="row">
+          {provider === "DEX DEV AI" && (
+            <button
+              onClick={() => {
+                U(defaults[provider]);
+                M(dexAlias);
+                S(
+                  `Preset: ${dexAlias} → ${dexModel}. Save to use; Discover models tests availability. DEX_DEV_AI_KEY is read only for the preset endpoint.`,
+                );
+              }}
+            >
+              Use Nemotron preset
+            </button>
+          )}
           <button disabled={busy} onClick={() => task(save)}>
             Save configuration
           </button>
@@ -399,7 +418,8 @@ export function Arena({ state, refresh }: PanelProps) {
   const [groupName, setGroupName] = useState("");
   const [prompt, P] = useState(""),
     [group, G] = useState(
-      state.profiles
+      [...state.profiles]
+        .sort((a, b) => Number(!!b.model) - Number(!!a.model))
         .slice(0, 2)
         .map((p) => ({ provider: p.provider, model: p.model })),
     ),
@@ -592,12 +612,32 @@ export function Arena({ state, refresh }: PanelProps) {
   );
 }
 export function MCP({ state, refresh }: PanelProps) {
+  const [sessions, setSessions] = useState<string[]>([]);
   const [url, U] = useState(""),
     [connected, C] = useState(""),
     [data, D] = useState(""),
     [name, N] = useState(""),
     [args, A] = useState("{}"),
     { task, error, busy } = useTask();
+  useEffect(() => {
+    let active = true;
+    const sync = (list: string[]) => {
+      if (active) {
+        setSessions(list);
+        C((old) => (list.includes(old) ? old : ""));
+      }
+    };
+    const off = window.dex.listen((e) => {
+      if (e.id === "mcp:sessions") sync(JSON.parse(e.text));
+    });
+    void call<string[]>("mcpSessions")
+      .then(sync)
+      .catch(() => {});
+    return () => {
+      active = false;
+      off();
+    };
+  }, []);
   return (
     <>
       <Title tag="EXTENSIONS" title="MCP Servers">
@@ -606,7 +646,7 @@ export function MCP({ state, refresh }: PanelProps) {
       </Title>
       <section className="card stack">
         <label>
-          Server URL or stdio JSON (command, args, optional envFrom names)
+          Server URL or transport JSON
           <input
             value={url}
             onChange={(e) => U(e.target.value)}
@@ -620,6 +660,7 @@ export function MCP({ state, refresh }: PanelProps) {
               task(async () => {
                 const r = await call("mcpConnect", url);
                 if (r) {
+                  setSessions(await call("mcpSessions"));
                   C(url);
                   D(JSON.stringify(r, null, 2));
                 }
@@ -657,6 +698,29 @@ export function MCP({ state, refresh }: PanelProps) {
             </button>
           )}
         </div>
+        {sessions.length > 0 && (
+          <div className="stack">
+            <small>Active MCP connections</small>
+            {sessions.map((s) => (
+              <button
+                key={s}
+                onClick={() => {
+                  U(s);
+                  C(s);
+                  D("");
+                  N("");
+                }}
+              >
+                {s.startsWith("{")
+                  ? s.includes('"command"')
+                    ? "stdio"
+                    : "HTTP"
+                  : "HTTP"}{" "}
+                · {s}
+              </button>
+            ))}
+          </div>
+        )}
         {state.notes
           .filter((n) => n.kind === "MCP Servers")
           .map((n) => (

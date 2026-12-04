@@ -1,4 +1,6 @@
-# DEX AI Studio
+# DEX AI STUDIOS
+
+[Explore the 35 features in the Studio update](docs/studio-features.md).
 
 A Windows desktop client for working with local and cloud models in the same project. Compare answers side by side, give a model selected files as context, or approve a coding agent’s changes before they reach disk.
 

@@ -17,6 +17,7 @@ export function Launchpad({
   nav,
   refresh,
   start,
+  ctrlSend,
 }: {
   state: State;
   pick: Pick;
@@ -24,8 +25,11 @@ export function Launchpad({
   nav: (page: string) => void;
   refresh: () => Promise<void>;
   start: (text: string, mode: string, context: string) => Promise<void>;
+  ctrlSend: boolean;
 }) {
-  const [text, setText] = useState(""),
+  const [text, setText] = useState(
+      () => sessionStorage.getItem("dex.home.draft") || "",
+    ),
     [mode, setMode] = useState("Chat"),
     [file, setFile] = useState<{ title: string; body: string } | null>(null);
   const { task, error, busy } = useTask();
@@ -44,23 +48,28 @@ export function Launchpad({
       return;
     }
     await start(value, mode, file ? `${file.title}\n${file.body}` : "");
+    sessionStorage.removeItem("dex.home.draft");
   }
   return (
     <section className="launchpad">
       <div className="launch-inner">
         <h1>
-          dex<span>studio</span>
+          DEX<span> AI STUDIOS</span>
         </h1>
         <div className="launch-box">
           <textarea
             aria-label="Start a session"
             placeholder="Ask anything, or type / for shortcuts…"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              sessionStorage.setItem("dex.home.draft", e.target.value);
+            }}
             onKeyDown={(e) => {
               if (
                 e.key === "Enter" &&
                 !e.shiftKey &&
+                (!ctrlSend || e.ctrlKey || e.metaKey) &&
                 !e.nativeEvent.isComposing &&
                 !busy
               ) {

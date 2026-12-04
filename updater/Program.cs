@@ -54,7 +54,8 @@ internal static class Program
                 if (uninstall == null) continue;
                 foreach (string id in uninstall.GetSubKeyNames()) {
                     using (var key = uninstall.OpenSubKey(id)) {
-                        if (key == null || !String.Equals(key.GetValue("DisplayName") as string, "DEX AI Studio", StringComparison.OrdinalIgnoreCase)) continue;
+                        string name = key == null ? null : key.GetValue("DisplayName") as string;
+                        if (!String.Equals(name, "DEX AI Studio", StringComparison.OrdinalIgnoreCase) && !String.Equals(name, "DEX AI STUDIOS", StringComparison.OrdinalIgnoreCase)) continue;
                         var folder = key.GetValue("InstallLocation") as string;
                         if (String.IsNullOrEmpty(folder)) continue;
                         var file = Path.Combine(folder, MainName);

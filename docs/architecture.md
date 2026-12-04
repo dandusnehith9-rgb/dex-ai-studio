@@ -1,5 +1,7 @@
 # Architecture
 
+**Engineering checkpoint (v1.2.0, `b6d529d`).** This repository contains a TypeScript Electron application, not an OpenCode fork. `package.json` and `package-lock.json` drive npm; there is no Cargo or pnpm workspace. Vite builds `src/main.tsx`, esbuild bundles `desktop/index.ts` and `desktop/preload.ts`, and NSIS packages the Windows app with its C# updater. The upgrade keeps the existing IPC, SQLite schema, tool approvals, provider adapters, Git/gh operations, executable names and update channel. Chat previously rendered the entire stream on every text delta; the renderer is the first performance target, separate from model generation latency.
+
 **Renderer.** Vite builds React as static files. Monaco and xterm load with the workspace panel. The sandboxed renderer has no Node integration or direct network access. `src/shared.ts` defines shared profile and message types.
 
 **Main process.** The preload exposes requests and streamed events. `desktop/index.ts` checks the originating frame and validates each operation. User-chosen files, server descriptions and tool results are untrusted data.

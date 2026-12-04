@@ -18,8 +18,11 @@ export const defaults = {
   xAI: "https://api.x.ai/v1",
   "Custom OpenAI": "",
   "Custom Anthropic": "",
+  "DEX DEV AI": "http://127.0.0.1:3000/v1",
 };
 export type Provider = keyof typeof defaults;
+export const dexModel = "nvidia/nemotron-3.5-lightning-30b-a3b";
+export const dexAlias = "dexdevai/nemotron";
 export type Profile = {
   provider: Provider;
   url: string;

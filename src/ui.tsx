@@ -84,9 +84,29 @@ export function useStream(id: string) {
   const [text, set] = useState("");
   useEffect(() => {
     set("");
-    return window.dex.listen((e) => {
-      if (e.id === id) set((t) => t + e.text);
+    let buffer = "",
+      first = true,
+      frame = 0;
+    const off = window.dex.listen((e) => {
+      if (e.id !== id) return;
+      if (first) {
+        first = false;
+        set(e.text);
+        return;
+      }
+      buffer += e.text;
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          const chunk = buffer;
+          buffer = "";
+          frame = 0;
+          set((t) => t + chunk);
+        });
     });
+    return () => {
+      off();
+      cancelAnimationFrame(frame);
+    };
   }, [id]);
   return text;
 }

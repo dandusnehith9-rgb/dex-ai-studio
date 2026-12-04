@@ -2,11 +2,13 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
-import type { Profile } from "../src/shared";
+import { dexAlias, dexModel, type Profile } from "../src/shared";
 import { endpoint } from "./guard";
 const noRedirect: typeof fetch = (input, init) =>
   fetch(input, { ...init, redirect: "error" });
 export function model(p: Profile, key: string) {
+  if (p.provider === "DEX DEV AI" && p.model === dexAlias)
+    p = { ...p, model: dexModel };
   const options = { apiKey: key, baseURL: endpoint(p.url), fetch: noRedirect };
   if (p.provider.includes("Anthropic"))
     return createAnthropic(options)(p.model);
@@ -24,6 +26,7 @@ export function model(p: Profile, key: string) {
       "vLLM",
       "Groq",
       "DeepSeek",
+      "DEX DEV AI",
     ].includes(p.provider),
   })(p.model);
 }
@@ -52,7 +55,7 @@ export async function catalogue(
     headers,
     signal: AbortSignal.timeout(20000),
   });
-  if (!r.ok) throw Error(`Model discovery: HTTP ${r.status} ${r.statusText}`);
+  if (!r.ok) throw Error(providerFailure(r.status, "Model discovery"));
   const data = await r.json();
   if (p.provider === "Gemini")
     return data.models
@@ -66,6 +69,21 @@ export async function catalogue(
   if (!Array.isArray(data.data))
     throw Error("Endpoint did not return a model list.");
   return data.data;
+}
+export function providerFailure(status: number, operation: string) {
+  const reason =
+    status === 401 || status === 403
+      ? "Key rejected or permission denied"
+      : status === 404
+        ? "Endpoint or model not found"
+        : status === 429
+          ? "Rate limit reached"
+          : status === 408 || status === 504
+            ? "Provider timed out"
+            : status >= 500
+              ? "Provider unavailable"
+              : "Request rejected";
+  return `${operation}: ${reason} (HTTP ${status}).`;
 }
 export async function discover(p: Profile, key: string) {
   return (await catalogue(p, key)).map((m) => m.id).filter(Boolean);
@@ -91,7 +109,9 @@ export async function inspectModel(p: Profile, key: string) {
       license: d.license,
     };
   }
-  const m = (await catalogue(p, key)).find((m) => m.id === p.model);
+  const id =
+    p.provider === "DEX DEV AI" && p.model === dexAlias ? dexModel : p.model;
+  const m = (await catalogue(p, key)).find((m) => m.id === id);
   if (!m) throw Error("Model not found in discovery response.");
   return {
     vision:

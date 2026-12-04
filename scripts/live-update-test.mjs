@@ -89,7 +89,7 @@ try {
         if($env:DEX_TEST_EDITION -eq 'Portable'){$main=Get-CimInstance Win32_Process -Filter "ParentProcessId=$($restarted.ProcessId) AND Name='DEX AI Studio.exe'" | Select-Object -First 1}
         if($main){
           $app=Get-Process -Id $main.ProcessId -ErrorAction SilentlyContinue
-          if($app.MainWindowHandle -and $app.MainWindowTitle -eq 'DEX AI Studio'){
+          if($app.MainWindowHandle -and $app.MainWindowTitle -in @('DEX AI Studio','DEX AI STUDIOS')){
             $actual=(Get-Item $main.ExecutablePath).VersionInfo.ProductVersion
             if($actual -ne $env:DEX_EXPECT_VERSION -and $actual -ne "$($env:DEX_EXPECT_VERSION).0"){throw "Wrong restarted version: $actual"}
             $null=$app.CloseMainWindow()
